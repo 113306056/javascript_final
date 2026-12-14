@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>政大移動迷宮</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #1f2a3d; overflow: hidden; }
+    /* 視窗比 1280×720 小時等比縮小，不放大 */
+    canvas { width: min(1280px, 100vw, 177.78vh) !important; height: auto !important; display: block; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
+</head>
+<body>
+  <script src="./config.js"></script>
+  <script src="./sketch.js"></script>
+</body>
+</html>
