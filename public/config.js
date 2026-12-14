@@ -1,4 +1,4 @@
-// 所有可調參數。名稱與初始值對照 game-spec/design.md，調手感只要改這個檔案。
+// 所有可調參數。名稱與初始值對照 design.md，調手感只要改這個檔案。
 // 速度單位為「px／影格（以 60fps 計）」，程式會依實際更新率換算。
 
 // ---------- 畫布與角色 ----------
@@ -19,6 +19,7 @@ const HITBOX_INSET = 4; // 角色與行人的碰撞框比圖片每邊內縮多�
 const PATH_MIN_WIDTH = 96;
 const FENCE_GAP_MIN = 96;
 const FENCE_GAP_MAX = 130;
+const FENCE_SLIP = 8; // 離缺口差幾 px 以內就自動滑進去
 const FENCE_PAIR_SPACING = 220;
 const FENCE_PAIR_CHANCE = 0.4; // 第三段成對出現（S 形繞路）的機率
 const FENCE_CLEARANCE = 110; // 圍籬上下多少距離內不放其他障礙物（須大於角色高度）

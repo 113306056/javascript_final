@@ -6,7 +6,7 @@
 
 | 檔案 | 內容 |
 | --- | --- |
-| `specs/player/spec.md` | 角色位置、左右移動、畫布邊界 |
+| `specs/player/spec.md` | 角色位置、左右移動、道路邊界 |
 | `specs/obstacles/spec.md` | 施工圍籬、噪音氣泡、兩種行人；必定留有可通過的路 |
 | `specs/straw/spec.md` | 稻草累積、碰撞後停頓、無敵時間、被壓垮 |
 | `specs/countdown/spec.md` | 路線與捲動、三段關卡與換景、上課倒數、抵達與遲到 |

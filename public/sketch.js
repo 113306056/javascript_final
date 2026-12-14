@@ -303,8 +303,9 @@ function playerBox() {
   return { left: player.x - w, right: player.x + w, top: PLAYER_Y - h, bottom: PLAYER_Y + h };
 }
 
+// 差一點點就對準時視為已進入缺口，clampPlayer 會把角色帶進去
 function inGap(fence, box) {
-  return box.left >= fence.gapLeft && box.right <= fence.gapRight;
+  return box.left >= fence.gapLeft - FENCE_SLIP && box.right <= fence.gapRight + FENCE_SLIP;
 }
 
 // 道路邊界；身處圍籬之間時，只能待在缺口內
