@@ -538,13 +538,13 @@ function drawSummary() {
   image(imgs.result, 0, 0);
   const rows = [["圍籬", stats.fence], ["噪音", stats.bubble], ["人潮", stats.ped]];
   rows.forEach(([name, count], i) => {
-    const y = 190 + i * 55.5;
-    label(name, 514, y, 22, INK, { bold: true });
-    label(`${count} 次`, 931, y, 22, INK, { bold: true });
+    const y = 183 + i * 56.5;
+    label(name, 505, y, 22, INK, { bold: true });
+    label(`${count} 次`, 943, y, 22, INK, { bold: true });
   });
-  label(straws === 0 ? "今天一根稻草都沒有。" : `今天你累積了 ${straws} 根稻草。`, 641, 387, 20, CREAM, { bold: true });
-  label(ENDINGS[ending].summary, 640, 468, 24, INK);
-  label("按空白鍵，再走一次。", 640, 628, 20, INK);
+  label(straws === 0 ? "今天一根稻草都沒有。" : `今天你累積了 ${straws} 根稻草。`, 641, 379, 20, CREAM, { bold: true });
+  label(ENDINGS[ending].summary, 640, 463, 24, INK);
+  label("按空白鍵，再走一次。", 640, 616, 20, INK);
 }
 
 // ======================= 輸入 =======================
