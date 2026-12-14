@@ -90,7 +90,7 @@ const ENDINGS = {
 };
 
 // ---------- 素材（檔名對照 assets/mapping.csv，一律原尺寸顯示） ----------
-const ASSET_ROOT = "./assets/";
+const ASSET_ROOT = "./public/assets/";
 const numbered = (prefix, ids) => ids.map((id) => `ped/${prefix}_${id}.png`);
 
 const PED_FILES = {
