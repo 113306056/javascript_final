@@ -1,77 +1,91 @@
-# 政大移動迷宮：規格使用說明
+# 政大移動迷宮
 
-這個資料夾是遊戲的完整規格草稿，由企劃撰寫，作為 OpenSpec 規格驅動開發（SDD）的輸入。
+左右閃避校園施工圍籬、噪音與人潮，在 08:10 上課前趕到教室的網頁小遊戲。每撞一次多一根稻草，第 5 根就被壓垮。
+
+從開始畫面、三段關卡、五種結局到結算畫面都能完整遊玩。尚未完成的部分見[待辦與已知問題](#待辦與已知問題)。
+
+## 執行方式
+
+不需要安裝套件或建置，但要透過本機伺服器開啟（直接點開 `index.html` 會讀不到圖片），並需要網路（p5.js 1.9.4 從 CDN 載入）。在專案根目錄執行：
+
+```bash
+python3 -m http.server 8000
+```
+
+再開啟 http://localhost:8000 。改完程式或圖片卻沒變化時，按 Cmd+Shift+R（Windows：Ctrl+Shift+R）清除快取。
+
+操作：←→ 或 A／D 移動，空白鍵開始與繼續，Esc 或右上角按鈕開啟選單。
 
 ## 檔案
 
-| 檔案 | 內容 |
+| 位置 | 內容 |
 | --- | --- |
+| `index.html` | 頁面與 canvas 縮放樣式 |
+| `config.js` | 所有可調數值、各段設定、結局文字、素材清單 |
+| `sketch.js` | 遊戲邏輯與繪圖 |
+| `public/assets/` | 圖片素材 |
+| `design.md` | 參數表，名稱與 `config.js` 一致 |
 | `specs/player/spec.md` | 角色位置、左右移動、道路邊界 |
 | `specs/obstacles/spec.md` | 施工圍籬、噪音氣泡、兩種行人；必定留有可通過的路 |
 | `specs/straw/spec.md` | 稻草累積、碰撞後停頓、無敵時間、被壓垮 |
 | `specs/countdown/spec.md` | 路線與捲動、三段關卡與換景、上課倒數、抵達與遲到 |
 | `specs/ending/spec.md` | 開始畫面、右上角選單、五種結局、結算畫面、重新開始 |
-| `design.md` | 所有參數的初始值（試玩時調整這份就好） |
 
-規格以 Requirement（SHALL／MUST）+ Scenario（GIVEN／WHEN／THEN）撰寫。每個 Scenario 都可以直接當成試玩驗收的檢查項目。
+規格以 Requirement（SHALL／MUST）+ Scenario（GIVEN／WHEN／THEN）撰寫，每個 Scenario 都可以直接當成試玩驗收的檢查項目。
 
 ## 素材
 
-處理好的素材包（`assets.zip`）解壓後，整個 `assets/` 資料夾放到專案的 `public/assets/`，保留裡面的子資料夾：
+`public/assets/` 底下的資料夾：
 
 | 資料夾 | 內容 |
 | --- | --- |
 | `player/` | 男、女玩家（每局隨機） |
 | `ped/` | 行人：`group_stop_*`、`npc_stop_*` 為停滯的人，`npc_block_*` 為不讓路的人 |
-| `fence/` | 圍籬拼接片：`fence_a/b/c` 各有 `_left`、`_mid`、`_right` 三片；另有整排的 `fence_whole_*`、`fence_panel` 備用 |
+| `fence/` | 圍籬拼接片：`fence_a/b/c` 各有 `_left`、`_mid`、`_right` 三片；`fence_whole_*`、`fence_panel` 為備用，目前沒有使用 |
 | `bg/` | 三段場景圖，1280×3840 |
 | `screens/` | 封面 `title.png`、結算 `result_bg.png`，1280×720 |
-| `ui/` | 稻草欄 `straw_0–5`、時鐘底框 `clock_frame`、原始 UI 元件 `ui_*` |
+| `ui/` | 稻草欄 `straw_0–5`、時鐘底框 `clock_frame`、UI 元件 `ui_*`（實際使用的列在 `config.js` 的 `UI_FILES`） |
 
-素材包裡的 `mapping.csv` 列出每個新檔名對應的原始檔與顯示尺寸。所有圖片都已縮成遊戲中的實際顯示尺寸，程式以原尺寸繪製即可。
+`mapping.csv` 列出每個檔名對應的原始檔與顯示尺寸。
 
-## 放在哪裡
+- 只能用 PNG 等網頁圖片格式，**不能用 PDF**。
+- 圖片一律以原尺寸顯示，程式不縮放，尺寸要先做對。
+- 每段路線為 3000px，背景高度至少要 3720px 才不會捲出圖片。
+- 素材位置由 `config.js` 的 `ASSET_ROOT` 決定。**搬動 `index.html` 或 `assets/` 時要一起改**，否則圖片會全部載入失敗（開始畫面上方會出現紅色提示）。
 
-請把整個資料夾放在專案 repo 的 `docs/game-spec/`，**不要**直接放進 `openspec/specs/`。
-`openspec/specs/` 是「系統現在已經做到的行為」，要等每次變更實作完、跑 `/openspec-archive-change` 後才由 OpenSpec 合併進去。
+## 想改什麼，改哪裡
 
-## 分三次變更
+| 需求 | 位置 |
+| --- | --- |
+| 速度、秒數、生成頻率、難度 | `config.js`，並同步 `design.md`，不必改規格 |
+| 地點名稱、副標、道路範圍 | `config.js` 的 `STAGES`，並同步 `specs/countdown/spec.md`（名稱、副標）或 `design.md`（道路範圍） |
+| 結局與結算文字 | `config.js` 的 `ENDINGS`，並同步 `specs/ending/spec.md` |
+| 遊戲規則 | 先改 `specs/`，再改 `sketch.js` |
+| 更換背景 | 覆蓋 `public/assets/bg/` 的同名 PNG，再重新核對 `STAGES` 的 `lane` |
 
-每次在 Copilot Chat（Agent 模式）跑 `/openspec-propose`，請 AI 依指定的規格段落產生變更，產生後先審查 proposal、specs、tasks 是否和草稿一致，再跑 `/openspec-apply-change`。
+## 已確認的決定
 
-### 變更 1：核心迴圈 `add-core-loop`
+- 角色、行人與圍籬缺口限制在背景中間的道路，不延伸到畫布邊緣。各段寬度不同（320／330／440px）。
+- 主角每局隨機男女，不提供選角。
+- 使用純 p5.js，沒有用 p5.play。
+- 同時成立時的判定順序：壓垮 > 遲到 > 準時抵達。
+- 圍籬上下 110px 內不生成其他障礙物，且 `FENCE_CLEARANCE` 必須大於角色高度（72px）。調小可能讓玩家被圍籬和行人夾住而卡關。
+- 離缺口 8px 以內會自動滑進去（`FENCE_SLIP`），避免看起來對準了卻過不去。
 
-做完就有一個可以玩的版本：左右閃避圍籬、累積稻草、撞滿 5 根結束。
+## 待辦與已知問題
 
-- `player`：全部
-- `obstacles`：障礙物的生成與移動、必定留有可通過的路、施工圍籬（S 形繞路先不做）
-- `straw`：全部（「被壓垮」先顯示簡單的 Game Over 文字即可）
-- `countdown`：路線與捲動（只做捲動與速度提高，先不判定抵達）
+更新日期：2026-12-15
 
-素材未完成前，角色與圍籬先用色塊代替。
+- [ ] 真人試玩並調整難度。目前只用自動玩家模擬過：會規劃路線的自動玩家 150 局中有 115 局拿到 0–1 根稻草，但這不代表真人的難度。
+- [ ] 「遲到」與「壓垮」結局的圖（`end_late.png`、`end_collapse1.png`、`end_collapse2.png`）尚未提供，目前是深色背景。收到後改 `sketch.js` 的 `preload()` 與 `drawEnding()`。
+- [ ] 結算畫面上方與選單上方的緞帶是空白的，規格沒有指定文字，需要企劃決定。
+- [ ] 第三段開頭，右側的樹有一小部分伸進道路，角色靠右時會短暫走在樹上。
+- [ ] 沒有音效，也不支援手機觸控操作。
+- [ ] 專案沒有自動化測試；先前的模擬腳本沒有放進專案。
+- [ ] `.DS_Store` 被 git 追蹤，建議加入 `.gitignore`。
 
-建議 prompt：
+## 測試範圍
 
-```
-/openspec-propose 依 docs/game-spec/ 的規格建立核心迴圈：
-player 全部；obstacles 的「障礙物的生成與移動」「必定留有可通過的路」「施工圍籬」（不含第三段 S 形繞路）；
-straw 全部，被壓垮時先顯示 Game Over 文字；countdown 只做「路線與捲動」。
-參數一律從 config.js 讀取，名稱與 docs/game-spec/design.md 一致。技術：p5.js + p5.play。
-```
-
-### 變更 2：完整障礙與關卡 `add-obstacles-and-stages`
-
-- `obstacles`：噪音氣泡、行人、圍籬的第三段 S 形繞路、障礙物外觀
-- `countdown`：三段關卡、換景與地點提示、上課倒數、抵達與遲到
-
-### 變更 3：結局與流程 `add-endings-and-flow`
-
-- `ending`：全部
-
-完成後把 `straw` 的 Game Over 文字換成正式的「壓垮」結局。
-
-## 修改規則
-
-- 想改遊戲規則：先改這裡的規格，再跑 `/openspec-update-change` 或開新的變更，**不要直接請 AI 改程式**
-- 只想調手感（速度、秒數、生成頻率）：改 `design.md` 和 `config.js`，不必改規格
-- 每次變更歸檔後，把 `openspec/` 資料夾連同程式一起 commit 到 GitHub
+- 以自動玩家模擬 1600 局，沒有卡關，角色也沒有走出道路。
+- 在瀏覽器確認過：圖片全部載入、選單暫停時倒數停止、回主畫面、結局與結算畫面、再走一次會重設。
+- 沒有測過：手機、Windows，以及不同瀏覽器的差異。
