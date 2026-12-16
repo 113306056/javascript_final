@@ -665,15 +665,47 @@ function drawWalker(img, x, y, t, legH) {
   const sway = step ? 1 : -1;
   const bodyH = img.height - legH;
   if (step) {
+    // 只翻轉腳的那一段（以腳自己的中心翻），兩側其他東西（例如傘柄）不動，
+    // 否則像撐傘的人這種腳不在圖片正中間的圖，翻過去腳會跑到身體旁邊
+    const { l, r } = legSpan(img);
+    const w = r - l;
+    if (l > 0) image(img, x, y + bodyH, l, legH, 0, bodyH, l, legH);
+    if (r < img.width) image(img, x + r, y + bodyH, img.width - r, legH, r, bodyH, img.width - r, legH);
     push();
-    translate(x + img.width, y + bodyH);
+    translate(x + r, y + bodyH);
     scale(-1, 1);
-    image(img, 0, 0, img.width, legH, 0, bodyH, img.width, legH);
+    image(img, 0, 0, w, legH, l, bodyH, w, legH);
     pop();
   } else {
     image(img, x, y + bodyH, img.width, legH, 0, bodyH, img.width, legH);
   }
   image(img, x + sway, y + bob, img.width, bodyH, 0, 0, img.width, bodyH);
+}
+
+// 腳的左右範圍：看圖片最下面幾列不透明的像素，算一次就記住
+const legSpans = new WeakMap();
+function legSpan(img) {
+  if (legSpans.has(img)) return legSpans.get(img);
+  let l = img.width;
+  let r = 0;
+  try {
+    img.loadPixels();
+    const d = img.pixelDensity ? img.pixelDensity() : 1;
+    const W = img.width * d;
+    for (let y = (img.height - 4) * d; y < img.height * d; y++) {
+      for (let x = 0; x < W; x++) {
+        if (img.pixels[(y * W + x) * 4 + 3] > 20) {
+          l = Math.min(l, Math.floor(x / d));
+          r = Math.max(r, Math.floor(x / d) + 1);
+        }
+      }
+    }
+  } catch {
+    // 讀不到像素（例如瀏覽器限制）就用整張寬度
+  }
+  const span = r > l ? { l: Math.max(0, l - 1), r: Math.min(img.width, r + 1) } : { l: 0, r: img.width };
+  legSpans.set(img, span);
+  return span;
 }
 
 // 撞到時頭上的橘色「！」與三條驚嚇線
@@ -814,7 +846,7 @@ function drawSummary() {
     const egg = eggResult.escaped ? `彩蛋：第 ${eggResult.rank} 個擠出教室・${eggResult.title}` : "彩蛋：被人潮留在教室";
     label(egg, 640, 668, 18, CREAM, { body: true, bold: true, outline: NAVY });
   }
-  label("按空白鍵或點一下畫面，再走一次。", 640, 616, 20, INK, { body: true });
+  label("按空白鍵或點一下畫面，再走一次。", 640, 616, 17, "#5c3a21", { body: true }); // 縮小 15%、深咖啡色
 }
 
 function recordText() {

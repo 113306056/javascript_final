@@ -66,7 +66,7 @@ function drawPressureRows() {
   ];
   rows.forEach(([name, detail, count], i) => {
     const y = 183 + i * 56.5;
-    label(name, 330, y, 20, INK, { body: true, bold: true });
+    label(name, 330, y, 20, "#a87a1e", { body: true, bold: true }); // 深土黃色
     label(detail, 560, y, 20, INK, { body: true });
     label(`${count} 次`, 943, y, 22, INK, { body: true, bold: true });
   });

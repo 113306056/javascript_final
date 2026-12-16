@@ -97,8 +97,8 @@ const numbered = (prefix, ids) => ids.map((id) => `ped/${prefix}_${id}.png`);
 const PED_FILES = {
   stop: [
     ...numbered("group_stop", ["01", "02", "03", "04", "05", "06", "07", "08", "10", "11", "12", "13", "14", "15", "16"]),
-    ...numbered("npc_stop", ["03", "04", "07", "08", "13", "14", "15", "16"]),
-  ],
+    ...numbered("npc_stop", ["03", "04", "07", "08", "13", "15", "16"]), // 14 是玩家，不當路人
+  ].filter((f) => f !== PLAYER_FILE),
   block: numbered("npc_block", ["01", "02", "05", "06", "10", "11"]),
 };
 
@@ -187,7 +187,7 @@ const EGG_SHOUT_COOLDOWN = 1.2; // 秒
 const EGG_CROWD_FILES = [
   ...numbered("npc_block", ["01", "02", "05", "10", "11"]),
   ...numbered("npc_stop", ["03", "07", "13", "15"]),
-];
+].filter((f) => f !== PLAYER_FILE); // 不放玩家的圖
 // 依名次給稱號：[名次上限, 稱號]
 const EGG_RATINGS = [
   [6, "人潮破浪者"],
