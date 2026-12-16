@@ -146,6 +146,7 @@ function resetGame() {
   headphoneTimer = tinnitus = 0;
   Sound.setMuffled(0);
   resetPressure(); // stress.js
+  dashCharge = dashTimer = 0;
   pendingPair = nextPedKind = null;
   ending = null;
   eggResult = null;
@@ -364,6 +365,55 @@ function updateSpawns() {
   }
 }
 
+// ======================= 衝刺 =======================
+let dashCharge = 0; // 已經按住 ↑ 幾秒
+let dashTimer = 0; // 衝刺還剩幾秒
+
+function updateDash(dt, stalled) {
+  dashTimer = Math.max(0, dashTimer - dt);
+  const holding = keyIsDown(UP_ARROW) || keyIsDown(87);
+  if (!holding || stalled || dashTimer > 0) {
+    dashCharge = 0;
+    return;
+  }
+  dashCharge += dt;
+  if (dashCharge >= DASH_HOLD) {
+    dashCharge = 0;
+    dashTimer = DASH_TIME;
+    Sound.dash();
+  }
+}
+
+// 集氣圈（腳邊）與衝刺時身後的像素速度線
+function drawDash(x, y) {
+  const img = player.img;
+  if (dashCharge > 0.15) {
+    const p = dashCharge / DASH_HOLD;
+    const cx = player.x;
+    const cy = y + img.height + 6;
+    push();
+    noFill();
+    stroke(20, 25, 40, 120);
+    strokeWeight(5);
+    arc(cx, cy, 44, 16, 0, TWO_PI);
+    stroke(p >= 0.99 ? "#ffe08a" : "#f28c28");
+    strokeWeight(5);
+    arc(cx, cy, 44, 16, -HALF_PI, -HALF_PI + TWO_PI * p);
+    pop();
+  }
+  if (dashTimer > 0) {
+    push();
+    noStroke();
+    fill(255, 248, 235, 220 * (dashTimer / DASH_TIME));
+    for (let i = 0; i < 4; i++) {
+      const lx = Math.round(x + 4 + i * 10);
+      const ly = Math.round(y + img.height + 4 + ((millis() / 4 + i * 23) % 40));
+      rect(lx, ly, 4, 20);
+    }
+    pop();
+  }
+}
+
 // ======================= 遊戲更新 =======================
 function playerBox() {
   const w = player.img.width / 2;
@@ -422,7 +472,7 @@ function movePlayer(f) {
 
 // 捲動一個影格，遇到圍籬會停在它前面
 function scrollWorld(f) {
-  let dy = scrollSpeed() * f;
+  let dy = scrollSpeed() * f * (dashTimer > 0 ? DASH_MULT : 1); // 衝刺時跑得比較快
   const box = playerBox();
   for (const o of obstacles) {
     if (o.type !== "fence" || o.bottom > box.top || inGap(o, box)) continue;
@@ -458,6 +508,7 @@ function updateGame(dt) {
   fadeTimer = Math.max(0, fadeTimer - dt);
   bonusTimer = Math.max(0, bonusTimer - dt);
   headphoneTimer = Math.max(0, headphoneTimer - dt);
+  updateDash(dt, stalled);
 
   const secondsLeft = Math.ceil(TIME_LIMIT - elapsed);
   if (secondsLeft < lastSecond && secondsLeft <= HURRY_TIME && secondsLeft > 0) Sound.tick();
@@ -509,6 +560,7 @@ function updateGame(dt) {
 }
 
 function finish(key) {
+  Sound.stopClip();
   tinnitus = 0;
   Sound.setMuffled(0);
   ending = key;
@@ -586,7 +638,7 @@ function drawTitle() {
   drawInfoButton(); // stress.js：右上角「i」，點了才打開遊戲說明
   const style = { bold: true, outline: NAVY };
   label("今天也要準時到教室", 640, 586, 26, CREAM, { ...style, body: true });
-  label("左右方向鍵或 A／D 移動（手機：按住畫面左右半邊）　M：聲音開關", 640, 630, 18, CREAM, { ...style, body: true });
+  label("左右鍵／A D 移動，長按上鍵／W 2 秒衝刺（手機：按住畫面左右半邊）　M：聲音", 640, 630, 18, CREAM, { ...style, body: true });
   label("按空白鍵或點一下畫面開始", 640, 676, 24, "#ffe08a", { ...style, body: true });
   if (failedAssets.length) {
     label(`有 ${failedAssets.length} 張圖片載入失敗，請看 Console`, 640, 14, 14, CREAM, { outline: "#a02020" });
@@ -656,6 +708,7 @@ function drawPlayer() {
   if (stallTimer > 0 || !isWalking()) image(img, x, y); // 被撞停頓或被擋住時站著不動
   else drawWalker(img, x, y, walkTime, LEG_HEIGHT);
   drawCarriedStraws(player.x, y, Math.min(straws, MAX_STRAWS)); // 稻草背在背上
+  drawDash(x, y);
 }
 
 // 走路：身體上下晃動、左右微擺，腳每一步左右交替（把腳的部分水平翻轉）

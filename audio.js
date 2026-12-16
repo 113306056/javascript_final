@@ -27,10 +27,12 @@ const Sound = {
     this.lowpass.type = "lowpass";
     this.lowpass.frequency.value = 20000;
     this.musicBus.connect(this.lowpass).connect(this.master);
+    this.loadClip(); // 先把耳機音檔載好
   },
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.muted) this.stopClip();
     if (this.master) this.master.gain.value = this.muted ? 0 : SOUND_VOLUME;
   },
 
@@ -92,6 +94,38 @@ const Sound = {
   chime(vol) {
     const f = HEADPHONE_NOTES[Math.floor(Math.random() * HEADPHONE_NOTES.length)];
     this.tone(f, 0.3, { type: "triangle", vol });
+  },
+  dash() { this.tone(300, 0.25, { type: "sawtooth", vol: 0.08, slideTo: 900 }); this.burst(0.2, { vol: 0.2, filter: 3000, q: 0.7 }); },
+  // 耳機音效：從音檔隨機挑 3 秒播放（找不到音檔就安靜略過）
+  clip: null,
+  clipTimer: null,
+  loadClip() {
+    if (this.clip) return;
+    this.clip = new Audio(ASSET_ROOT + HEADPHONE_CLIP_FILE);
+    this.clip.preload = "auto";
+    this.clip.load();
+  },
+  playClip() {
+    if (this.muted) return;
+    this.loadClip();
+    const a = this.clip;
+    const start = HEADPHONE_CLIP_FROM + Math.random() * (HEADPHONE_CLIP_TO - HEADPHONE_CLIP_LEN - HEADPHONE_CLIP_FROM);
+    const go = () => {
+      a.volume = SOUND_VOLUME;
+      a.currentTime = start;
+      a.play().then(() => {
+        clearTimeout(this.clipTimer);
+        this.clipTimer = setTimeout(() => a.pause(), HEADPHONE_CLIP_LEN * 1000);
+      }).catch(() => console.warn("耳機音效無法播放：", HEADPHONE_CLIP_FILE));
+    };
+    // 還沒讀到長度時不能跳到指定秒數，等讀到再播
+    if (a.readyState >= 1) go();
+    else a.addEventListener("loadedmetadata", go, { once: true });
+  },
+  get clipPlaying() { return this.clip && !this.clip.paused; },
+  stopClip() {
+    if (this.clip) this.clip.pause();
+    clearTimeout(this.clipTimer);
   },
   pickup() { [659, 880, 1319].forEach((f, i) => this.tone(f, 0.15, { type: "square", vol: 0.1, at: i * 0.06 })); },
 

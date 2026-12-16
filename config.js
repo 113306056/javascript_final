@@ -224,7 +224,7 @@ const PX_PER_METER = 40; // 換算「左右閃避幾公尺」：角色約 64 px 
 // ---------- 封面說明卡 ----------
 const HOW_TO_PLAY = [
   ["目標", "2 分鐘內穿過三段施工路，準時進教室"],
-  ["操作", "方向鍵／A D 移動　M 聲音　Esc 選單"],
+  ["操作", "左右鍵移動，長按上鍵 2 秒衝刺"],
   ["稻草", "撞到圍籬、人潮、噪音 +1，5 根就被壓垮"],
   ["噪音", "走進泡泡會耳鳴：畫面晃、聲音變悶"],
   ["耳機", "撿到後 6 秒內不怕噪音"],
@@ -240,3 +240,16 @@ const INTRO_LINES = [
   [1.3, "（八點十分的課……現在幾點？！）"],
   [3.0, "抓起書包衝出宿舍，只剩 2 分鐘！"],
 ];
+
+// ---------- 衝刺：長按 ↑（或 W）2 秒 ----------
+const DASH_HOLD = 2; // 要按住幾秒才會衝刺
+const DASH_TIME = 0.6; // 衝刺持續幾秒
+const DASH_MULT = 2.2; // 衝刺時前進速度是平常的幾倍
+
+// ---------- 耳機音效 ----------
+// 戴上耳機時，從這個音檔的 HEADPHONE_CLIP_FROM～HEADPHONE_CLIP_TO 秒之間隨機挑一段播 HEADPHONE_CLIP_LEN 秒。
+// 音檔有版權，只放在本機（已列在 .gitignore），不要上傳到公開的地方。
+const HEADPHONE_CLIP_FILE = "audio/headphones.mp3";
+const HEADPHONE_CLIP_FROM = 5;
+const HEADPHONE_CLIP_TO = 15;
+const HEADPHONE_CLIP_LEN = 3;

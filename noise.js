@@ -55,6 +55,7 @@ function collectHeadphones(o) {
   o.y = CANVAS_HEIGHT + 100; // 撿起來就從畫面移除
   headphoneTimer = HEADPHONE_TIME;
   Sound.pickup();
+  Sound.playClip(); // 戴上耳機：播一小段音樂
 }
 
 // ---------- 噪音泡泡 ----------
@@ -75,7 +76,9 @@ function updateNoiseSource(b) {
   const d = dist(player.x, PLAYER_Y, b.x, cy);
   const vol = 0.3 * Math.max(0, 1 - d / NOISE_HEAR_RANGE);
   if (vol <= 0.01) return;
-  if (headphoneTimer > 0) Sound.chime(vol * 0.6);
+  if (headphoneTimer > 0) {
+    if (!Sound.clipPlaying) Sound.chime(vol * 0.6); // 音樂播放中就不疊叮叮聲
+  }
   else Sound.knock(vol, b.source);
 }
 
