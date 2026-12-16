@@ -372,7 +372,8 @@ function drawEgg() {
     dimScreen(110);
     image(imgs.ui.stageBanner, 450, 250);
     label("彩蛋：下課了！", 640, 330, 26, INK, { bold: true });
-    label("全班都在往門口擠，你能第幾個出去？", 640, 362, 16, INK, { body: true });
+    label("（一堂課過去了……）", 640, 226, 20, CREAM, { body: true, outline: NAVY });
+    label("全班都在擠門口，你能第幾個出去？", 640, 362, 14, INK, { body: true });
   } else if (egg.phase === "done") {
     dimScreen(140);
     image(imgs.ui.menuPanel, 446, 225);

@@ -10,7 +10,7 @@ const BODY_FONT = `"jf-jinxuan", ${FONT}`;
 const STAGE_LENGTH = ROUTE_LENGTH / STAGES.length;
 
 // ======================= 狀態 =======================
-let scene = "TITLE"; // "TITLE" | "PLAYING" | "ENDING" | "EGG" | "SUMMARY"
+let scene = "TITLE"; // "TITLE" | "INTRO" | "PLAYING" | "ENDING" | "EGG" | "SUMMARY"
 let menuOpen = false;
 let ending = null; // ENDINGS 的 key
 let endingTimer = 0;
@@ -843,7 +843,8 @@ function keyPressed() {
   }
   if (key === " ") {
     if (menuOpen) return false;
-    if (scene === "TITLE" || scene === "SUMMARY") resetGame();
+    if (scene === "TITLE") startIntro(); // intro.js：開場動畫
+    else if (scene === "INTRO" || scene === "SUMMARY") resetGame();
     else if (scene === "ENDING" && endingReady()) leaveEnding();
     else if (scene === "EGG") eggPressed(0, 0, false);
     return false;
@@ -863,7 +864,8 @@ function pointerPressed(x, y, isTouch = false) {
     MENU_OPTIONS.find((o) => inRect(o, x, y))?.run();
     return;
   }
-  if (scene === "TITLE" || scene === "SUMMARY") resetGame();
+  if (scene === "TITLE") startIntro();
+  else if (scene === "INTRO" || scene === "SUMMARY") resetGame();
   else if (scene === "ENDING" && endingReady()) leaveEnding();
   else if (scene === "EGG") eggPressed(x, y, isTouch);
 }
@@ -888,9 +890,11 @@ function draw() {
   if (scene === "PLAYING" && !menuOpen) updateGame(dt);
   else if (scene === "ENDING") endingTimer += dt;
   else if (scene === "EGG" && !menuOpen) updateEgg(dt);
+  else if (scene === "INTRO") updateIntro(dt);
   Sound.updateMusic(!menuOpen && (scene === "PLAYING" || (scene === "EGG" && egg.phase === "play")));
 
   if (scene === "TITLE") drawTitle();
+  else if (scene === "INTRO") drawIntro();
   else if (scene === "ENDING") drawEnding();
   else {
     if (scene === "SUMMARY") drawSummary();
