@@ -55,11 +55,11 @@ const STAGES = [
   },
   {
     bg: "bg/bg_library.png", name: "中正圖書館前的樓梯", sub: "叩叩叩叩叩。",
-    lane: [430, 760], interval: { fence: 800, bubble: 1000, ped: 500 }, blockRatio: 0.5,
+    lane: [430, 760], interval: { fence: 800, bubble: 1000, ped: 500, phones: 2200 }, blockRatio: 0.5,
   },
   {
     bg: "bg/bg_admin.png", name: "行政大樓前", sub: "下課了。",
-    lane: [420, 860], interval: { fence: 700, bubble: 800, ped: 250 }, blockRatio: 0.6,
+    lane: [420, 860], interval: { fence: 700, bubble: 800, ped: 250, phones: 1800 }, blockRatio: 0.6,
   },
 ];
 
@@ -118,6 +118,7 @@ const UI_FILES = {
   menuButton: "ui/ui_18.png",
   menuPanel: "ui/ui_23.png",
   titleBanner: "ui/ui_25.png",
+  howCard: "ui/ui_07.png", // 封面說明卡
 };
 
 // ---------- 倒數壓迫感 ----------
@@ -193,4 +194,39 @@ const EGG_RATINGS = [
   [12, "順流而出"],
   [20, "跟著大家走"],
   [Infinity, "最後一個關燈"],
+];
+
+// ---------- 噪音泡泡：來源、耳鳴、耳機 ----------
+const RING_PERIOD = 0.5; // 泡泡每隔幾秒「敲」一下，擴散出一圈同心圓並發出聲音（秒）
+const RING_COUNT = 3; // 同時看得到幾圈
+const NOISE_HEAR_RANGE = 520; // 離泡泡多遠以內聽得到敲擊聲（px）
+const TINNITUS_SHAKE = 2; // 站在泡泡裡時畫面輕微震動的幅度（px）
+const TINNITUS_BLUR = 5; // 畫面邊緣模糊的程度（px）
+const TINNITUS_FADE = 0.25; // 耳鳴效果淡入淡出的時間（秒）
+const MUFFLE_FREQ = 450; // 耳鳴時音樂只剩這個頻率以下（Hz），聽起來悶悶的
+const HEADPHONE_TIME = 6; // 戴上耳機後多久不受噪音干擾（秒）
+const HEADPHONE_NOTES = [523, 587, 659, 784, 880, 1047]; // 戴耳機時，敲擊聲變成這些音
+
+// ---------- 施工微壓力：內心獨白 ----------
+// 被擋、被撞、走進噪音、撿到耳機時，角色頭上冒出的碎念。可以換成向同學蒐集來的真實台詞。
+const MONOLOGUE = {
+  fence: ["又要繞去四維堂？", "這條路上週還能走……", "圍籬又長出來了", "施工到底要到什麼時候", "繞一圈又多五分鐘"],
+  blocked: ["……又是死路？", "前面到底過不過得去", "缺口在哪裡啦"],
+  bubble: ["叩叩叩，頭好痛", "講電話可以小聲一點嗎", "聽不到自己在想什麼", "耳機忘記帶了……"],
+  ped: ["借過一下啦", "可以走旁邊一點嗎", "為什麼要停在路中間", "人怎麼這麼多"],
+  phones: ["終於安靜了", "耳機真是救星"],
+};
+const MONOLOGUE_TIME = 2; // 每句顯示幾秒
+const MONOLOGUE_COOLDOWN = 2.5; // 兩句之間至少隔幾秒
+const BLOCKED_SAY_TIME = 1.2; // 被圍籬卡住超過幾秒才碎念
+const PX_PER_METER = 40; // 換算「左右閃避幾公尺」：角色約 64 px 高 ≈ 1.6 公尺
+
+// ---------- 封面說明卡 ----------
+const HOW_TO_PLAY = [
+  ["目標", "2 分鐘內穿過三段施工路，準時進教室"],
+  ["操作", "方向鍵／A D 移動　M 聲音　Esc 選單"],
+  ["稻草", "撞到圍籬、人潮、噪音 +1，5 根就被壓垮"],
+  ["噪音", "走進泡泡會耳鳴：畫面晃、聲音變悶"],
+  ["耳機", "撿到後 6 秒內不怕噪音"],
+  ["彩蛋", "準時抵達的話，下課還有一關……"],
 ];

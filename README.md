@@ -27,6 +27,10 @@ python3 -m http.server 8000
 | `sketch.js` | 遊戲邏輯與繪圖 |
 | `bonus.js` | 彩蛋小遊戲「擠出教室」（準時抵達後出現），也提供遲到結局用的教室場景 |
 | `endings.js` | 結局小動畫（打招呼、衝進教室、擦肩後停住） |
+| `straw.js` | 稻草（程式畫的像素風）：左上稻草欄、背在角色背上的稻草、結局散落一地的稻草。`ui/straw_*.png` 已不再使用 |
+| `stress.js` | 施工微壓力：遊戲中的內心獨白泡泡、結算畫面的微壓力儀表板、封面的遊戲說明卡（台詞與說明文字在 `config.js`） |
+| `public/assets/fonts/jf-jinxuan-regular.otf` | 說明文字字體（封面說明、結算、提示）。對話框、標題、時鐘仍用系統字體；`label()` 加上 `body: true` 就會用這個字體 |
+| `noise.js` | 噪音泡泡的來源（電鑽／講電話的人）與同心圓、走進泡泡的耳鳴效果、路上撿耳機 |
 | `public/assets/` | 圖片素材 |
 | `design.md` | 參數表，名稱與 `config.js` 一致 |
 | `specs/player/spec.md` | 角色位置、左右移動、道路邊界 |

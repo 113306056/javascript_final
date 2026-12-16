@@ -4,6 +4,9 @@ const INK = "#3c281e";
 const NAVY = "#22304f";
 const CREAM = "#fff8eb";
 const FONT = '"PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+// 一般說明文字（封面說明、結算、提示）用的字體：public/assets/fonts/jf-jinxuan-regular.otf
+// 對話框、標題、時鐘等像素風格的文字仍用 FONT
+const BODY_FONT = `"jf-jinxuan", ${FONT}`;
 const STAGE_LENGTH = ROUTE_LENGTH / STAGES.length;
 
 // ======================= 狀態 =======================
@@ -71,7 +74,19 @@ function loadImageFromFile(path, fail) {
   return pImg;
 }
 
+// 說明字體：用 FontFace 載入，載完才開始遊戲（失敗就用系統字體）
+function loadBodyFont() {
+  if (!window.FontFace) return;
+  const inst = p5.instance;
+  inst._incrementPreload();
+  new FontFace("jf-jinxuan", `url(${ASSET_ROOT}fonts/jf-jinxuan-regular.otf)`).load()
+    .then((font) => document.fonts.add(font))
+    .catch(() => console.warn("字體載入失敗，改用系統字體"))
+    .finally(() => inst._decrementPreload());
+}
+
 function preload() {
+  loadBodyFont();
   imgs.title = loadAsset("screens/title.png");
   imgs.result = loadAsset("screens/result_bg.png");
   imgs.player = loadAsset(PLAYER_FILE);
@@ -127,7 +142,10 @@ function resetGame() {
   record = null;
   bannerTimer = STAGE_BANNER_TIME;
   obstacles = [];
-  nextAt = { ped: 150, fence: TUTORIAL_LENGTH, bubble: null };
+  nextAt = { ped: 150, fence: TUTORIAL_LENGTH, bubble: null, phones: null };
+  headphoneTimer = tinnitus = 0;
+  Sound.setMuffled(0);
+  resetPressure(); // stress.js
   pendingPair = nextPedKind = null;
   ending = null;
   eggResult = null;
@@ -187,33 +205,21 @@ class Bubble extends Obstacle {
     super("bubble", x, BUBBLE_RADIUS_MAX * 2);
     this.w = BUBBLE_RADIUS_MAX * 2;
     this.age = random(BUBBLE_PULSE_PERIOD);
+    setupNoiseSource(this); // noise.js：中心的電鑽或講電話的人
   }
   get radius() {
     const t = (1 - Math.cos((this.age / BUBBLE_PULSE_PERIOD) * TWO_PI)) / 2;
     return lerp(BUBBLE_RADIUS_MIN, BUBBLE_RADIUS_MAX, t);
   }
-  update(dt) { this.age += dt; }
+  update(dt) {
+    this.age += dt;
+    updateNoiseSource(this);
+  }
   hits(box) {
     const cy = this.y + this.h / 2;
     return dist(this.x, cy, constrain(this.x, box.left, box.right), constrain(cy, box.top, box.bottom)) < this.radius;
   }
-  draw() {
-    const cy = this.y + this.h / 2;
-    const r = this.radius;
-    push();
-    fill(70, 150, 255, 45);
-    stroke(CREAM);
-    strokeWeight(6);
-    circle(this.x, cy, r * 2 - 6);
-    noFill();
-    stroke(30, 95, 215); // 最外圈 = 碰撞範圍
-    strokeWeight(3);
-    circle(this.x, cy, r * 2 - 3);
-    stroke(30, 95, 215, 190);
-    circle(this.x, cy, r * 1.3);
-    circle(this.x, cy, r * 0.65);
-    pop();
-  }
+  draw() { drawNoiseBubble(this); }
 }
 
 class Pedestrian extends Obstacle {
@@ -320,6 +326,7 @@ function trySpawn(type, stage) {
   if (type === "fence") return trySpawnFence();
   const lane = spawnLane();
   if (type === "bubble") return tryPlace((x) => new Bubble(x), BUBBLE_RADIUS_MAX * 2, lane);
+  if (type === "phones") return tryPlace((x) => new Headphones(x), 44, lane);
   nextPedKind ??= random() < stage.blockRatio ? "block" : "stop";
   const kind = nextPedKind;
   const img = random(imgs.ped[kind]);
@@ -337,9 +344,9 @@ function updateSpawns() {
     if (progress >= pendingPair.at && trySpawnFence(pendingPair.gapOnLeft)) pendingPair = null;
     return;
   }
-  for (const type of ["fence", "bubble", "ped"]) {
+  for (const type of ["fence", "bubble", "ped", "phones"]) {
     const interval = stage.interval[type];
-    if (interval === null) continue;
+    if (interval == null) continue;
     if (nextAt[type] === null) nextAt[type] = progress + random(interval * 0.5);
     if (progress < nextAt[type]) continue;
     if (!trySpawn(type, stage)) {
@@ -394,6 +401,7 @@ function touch(o) {
   invincibleTimer = INVINCIBLE_TIME;
   hitFxTimer = HIT_FX_TIME;
   strawShakeTimer = STRAW_SHAKE_TIME;
+  say(o.type); // 內心獨白
   if (o.type === "bubble") {
     noiseTimer = NOISE_DURATION;
     Sound.noise();
@@ -449,17 +457,22 @@ function updateGame(dt) {
   strawShakeTimer = Math.max(0, strawShakeTimer - dt);
   fadeTimer = Math.max(0, fadeTimer - dt);
   bonusTimer = Math.max(0, bonusTimer - dt);
+  headphoneTimer = Math.max(0, headphoneTimer - dt);
 
   const secondsLeft = Math.ceil(TIME_LIMIT - elapsed);
   if (secondsLeft < lastSecond && secondsLeft <= HURRY_TIME && secondsLeft > 0) Sound.tick();
   lastSecond = secondsLeft;
 
   for (const o of obstacles) o.update(dt);
+  let blocked = false;
+  let sidestep = 0;
   if (!stalled) {
     const x0 = player.x;
     movePlayer(f);
     clampPlayer();
     const dy = scrollWorld(f);
+    blocked = dy < scrollSpeed() * f * 0.5; // 被圍籬擋住
+    sidestep = Math.abs(player.x - x0);
     if (dy > 0.01 || Math.abs(player.x - x0) > 0.01) walkTime += dt; // 被圍籬擋住又沒左右移動時，原地站著
     const steps = Math.floor(walkTime / STEP_TIME);
     if (steps !== lastStep) Sound.step();
@@ -467,12 +480,26 @@ function updateGame(dt) {
     updateSpawns();
   }
 
+  let inNoise = false;
   for (const o of obstacles) {
-    if (o.type === "fence" || !o.hits(playerBox())) continue;
+    if (o.type === "fence" || o.touched && o.type === "phones" || !o.hits(playerBox())) continue;
+    if (o.type === "phones") {
+      collectHeadphones(o);
+      pressure.phones++;
+      monologueCd = 0;
+      say("phones");
+      continue;
+    }
+    if (o.type === "bubble") {
+      if (headphoneTimer > 0) continue; // 戴著耳機：噪音變音樂，不受干擾
+      inNoise = true;
+    }
     touch(o);
     if (o.type === "ped") player.x += (player.x < o.x ? -1 : 1) * PED_PUSH_SPEED * f;
   }
   clampPlayer();
+  updateTinnitus(dt, inNoise);
+  updatePressure(dt, { stopped: stalled || blocked, blocked, sidestep, inNoise });
   obstacles = obstacles.filter((o) => o.y < CANVAS_HEIGHT + 20);
 
   // 判定順序：壓垮 > 遲到 > 準時抵達
@@ -482,6 +509,8 @@ function updateGame(dt) {
 }
 
 function finish(key) {
+  tinnitus = 0;
+  Sound.setMuffled(0);
   ending = key;
   endingTimer = 0;
   scene = "ENDING";
@@ -527,10 +556,11 @@ function formatTime(sec) {
 
 // ======================= 繪圖小工具 =======================
 // 直接設定 canvas 字型：p5 的 textFont 會把整串名稱加引號，無法指定備用字型
-function label(str, x, y, size, col, { bold = false, outline = null } = {}) {
+function label(str, x, y, size, col, { bold = false, outline = null, body = false } = {}) {
   const ctx = drawingContext;
   ctx.save();
-  ctx.font = `${bold ? "bold" : "normal"} ${size}px ${FONT}`;
+  // 說明字體只有一種粗細，不加粗，略放大一點比較好讀
+  ctx.font = body ? `normal ${Math.round(size * 1.08)}px ${BODY_FONT}` : `${bold ? "bold" : "normal"} ${size}px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (outline) {
@@ -553,19 +583,24 @@ function drawTitle() {
   image(imgs.title, 0, 0);
   image(imgs.ui.titleBanner, 470, 24);
   label("政大移動迷宮", 640, 112, 32, INK, { bold: true });
+  drawInfoButton(); // stress.js：右上角「i」，點了才打開遊戲說明
   const style = { bold: true, outline: NAVY };
-  label("今天也要準時到教室。", 640, 586, 26, CREAM, style);
-  label("←→ 或 A／D 左右移動（手機：按住畫面左右半邊）　M：聲音開關", 640, 630, 18, CREAM, style);
-  label("按空白鍵或點一下畫面開始", 640, 676, 24, "#ffe08a", style);
+  label("今天也要準時到教室。", 640, 586, 26, CREAM, { ...style, body: true });
+  label("左右方向鍵或 A／D 移動（手機：按住畫面左右半邊）　M：聲音開關", 640, 630, 18, CREAM, { ...style, body: true });
+  label("按空白鍵或點一下畫面開始", 640, 676, 24, "#ffe08a", { ...style, body: true });
   if (failedAssets.length) {
     label(`有 ${failedAssets.length} 張圖片載入失敗，請看 Console`, 640, 14, 14, CREAM, { outline: "#a02020" });
   }
+  if (howOpen) drawHowToOverlay();
 }
 
 function drawWorld() {
   push();
   if (noiseTimer > 0 && !menuOpen) {
     translate(random(-SHAKE_AMPLITUDE, SHAKE_AMPLITUDE), random(-SHAKE_AMPLITUDE, SHAKE_AMPLITUDE));
+  } else if (tinnitus > 0 && !menuOpen) {
+    const a = TINNITUS_SHAKE * tinnitus;
+    translate(random(-a, a), random(-a, a));
   }
   const index = stageIndex(progress);
   const bg = imgs.bg[index];
@@ -576,12 +611,15 @@ function drawWorld() {
   const sorted = [...obstacles].sort((a, b) => a.bottom - b.bottom);
   for (const o of sorted) if (o.bottom <= feet) drawFaded(o);
   drawPlayer();
+  drawPlayerHeadphones();
   for (const o of sorted) if (o.bottom > feet) drawFaded(o);
   for (const o of sorted) if (o.drawChat) o.drawChat();
   drawHitFx();
+  drawMonologue(); // stress.js：頭上的碎念
   pop();
 
   image(vignette, 0, 0);
+  drawTinnitus(); // noise.js：站在泡泡裡時畫面四周模糊
   if (fadeTimer > 0) {
     push();
     noStroke();
@@ -615,11 +653,9 @@ function drawPlayer() {
   const box = playerBox();
   const x = Math.round(box.left);
   const y = Math.round(box.top);
-  if (stallTimer > 0 || !isWalking()) {
-    image(img, x, y); // 被撞停頓或被擋住時站著不動
-    return;
-  }
-  drawWalker(img, x, y, walkTime, LEG_HEIGHT);
+  if (stallTimer > 0 || !isWalking()) image(img, x, y); // 被撞停頓或被擋住時站著不動
+  else drawWalker(img, x, y, walkTime, LEG_HEIGHT);
+  drawCarriedStraws(player.x, y, Math.min(straws, MAX_STRAWS)); // 稻草背在背上
 }
 
 // 走路：身體上下晃動、左右微擺，腳每一步左右交替（把腳的部分水平翻轉）
@@ -683,7 +719,8 @@ function clockText() {
 
 function drawHud() {
   const shake = strawShakeTimer > 0 ? Math.round(Math.sin(strawShakeTimer * 60) * 5 * (strawShakeTimer / STRAW_SHAKE_TIME)) : 0;
-  image(imgs.straws[Math.min(straws, MAX_STRAWS)], 20 + shake, 16);
+  drawStrawHud(Math.min(straws, MAX_STRAWS), shake); // straw.js
+  drawHeadphoneHud();
   const clockX = Math.round((CANVAS_WIDTH - imgs.ui.clock.width) / 2);
   const hurry = TIME_LIMIT - elapsed <= HURRY_TIME;
   const blink = hurry && Math.floor(elapsed * 4) % 2 === 0;
@@ -761,28 +798,23 @@ function drawEnding() {
   }
   if (endingReady()) {
     const next = ARRIVED.includes(ending) ? "按空白鍵或點一下畫面繼續（下課彩蛋！）" : "按空白鍵或點一下畫面繼續";
-    label(next, 640, 692, 18, CREAM, { bold: true, outline: NAVY });
+    label(next, 640, 692, 18, CREAM, { body: true, bold: true, outline: NAVY });
   }
 }
 
 // ---------- 結算 ----------
 function drawSummary() {
   image(imgs.result, 0, 0);
-  const rows = [["圍籬", stats.fence], ["噪音", stats.bubble], ["人潮", stats.ped]];
-  rows.forEach(([name, count], i) => {
-    const y = 183 + i * 56.5;
-    label(name, 505, y, 22, INK, { bold: true });
-    label(`${count} 次`, 943, y, 22, INK, { bold: true });
-  });
-  label(straws === 0 ? "今天一根稻草都沒有。" : `今天你累積了 ${straws} 根稻草。`, 641, 379, 20, CREAM, { bold: true });
-  label(ENDINGS[ending].summary, 640, 463, 24, INK);
+  drawPressureRows(); // stress.js：微壓力儀表板
+  label(straws === 0 ? "今天一根稻草都沒有。" : `今天你累積了 ${straws} 根稻草。`, 641, 379, 20, CREAM, { body: true, bold: true });
+  label(ENDINGS[ending].summary, 640, 463, 24, INK, { body: true });
   label(RATINGS[ending], 640, 82, 28, CREAM, { bold: true, outline: NAVY });
-  label(recordText(), 640, 578, 18, INK, { bold: true });
+  label(recordText(), 640, 578, 18, INK, { body: true, bold: true });
   if (eggResult) {
     const egg = eggResult.escaped ? `彩蛋：第 ${eggResult.rank} 個擠出教室・${eggResult.title}` : "彩蛋：被人潮留在教室";
-    label(egg, 640, 668, 18, CREAM, { bold: true, outline: NAVY });
+    label(egg, 640, 668, 18, CREAM, { body: true, bold: true, outline: NAVY });
   }
-  label("按空白鍵或點一下畫面，再走一次。", 640, 616, 20, INK);
+  label("按空白鍵或點一下畫面，再走一次。", 640, 616, 20, INK, { body: true });
 }
 
 function recordText() {
@@ -800,6 +832,7 @@ function hasMenu() {
 // 只攔截用到的按鍵，其餘（F12、重新整理等）交還瀏覽器
 function keyPressed() {
   Sound.init();
+  if (scene === "TITLE" && titleInfoKey()) return false; // stress.js：I 開關說明，說明打開時空白鍵／Esc 關閉
   if (key === "m" || key === "M") {
     Sound.toggleMute();
     return false;
@@ -821,6 +854,7 @@ function keyPressed() {
 // 滑鼠點擊與手機點擊共用：選單按鈕、選單選項，或當作「空白鍵」
 function pointerPressed(x, y, isTouch = false) {
   Sound.init();
+  if (scene === "TITLE" && titleInfoClick(x, y)) return;
   if (hasMenu() && inRect(MENU_BUTTON, x, y)) {
     menuOpen = !menuOpen;
     return;

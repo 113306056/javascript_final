@@ -365,22 +365,22 @@ function drawEgg() {
   const hurry = egg.phase === "play" && left <= 5;
   image(imgs.ui.clock, 10, 0);
   label(formatTime(left), 10 + 194, 54, 32, hurry ? "#d22f2f" : INK, { bold: true });
-  label(`已經擠出去 ${egg.exited} 人`, 190, 132, 20, CREAM, { bold: true, outline: NAVY });
-  label("方向鍵／WASD 移動　空白鍵：借過！", 640, 690, 18, CREAM, { bold: true, outline: NAVY });
+  label(`已經擠出去 ${egg.exited} 人`, 190, 132, 20, CREAM, { body: true, bold: true, outline: NAVY });
+  label("方向鍵／WASD 移動　空白鍵：借過！", 640, 690, 18, CREAM, { body: true, bold: true, outline: NAVY });
 
   if (egg.phase === "intro") {
     dimScreen(110);
     image(imgs.ui.stageBanner, 450, 250);
     label("彩蛋：下課了！", 640, 330, 26, INK, { bold: true });
-    label("全班都在往門口擠，你能第幾個出去？", 640, 362, 16, INK);
+    label("全班都在往門口擠，你能第幾個出去？", 640, 362, 16, INK, { body: true });
   } else if (egg.phase === "done") {
     dimScreen(140);
     image(imgs.ui.menuPanel, 446, 225);
     const r = eggResult;
-    label(r.escaped ? `你是第 ${r.rank} 個擠出教室的人` : "下課 30 秒，你還在教室裡", 640, 300, 22, INK, { bold: true });
+    label(r.escaped ? `你是第 ${r.rank} 個擠出教室的人` : "下課 30 秒，你還在教室裡", 640, 300, 22, INK, { body: true, bold: true });
     label(r.title, 640, 350, 30, "#2f8f4e", { bold: true });
-    label(r.escaped ? "（門口那幾秒，大家都一樣急）" : "（不急，反正下一堂也在這間）", 640, 400, 16, INK);
-    if (egg.timer > 0.8) label("按空白鍵或點一下畫面繼續", 640, 520, 18, CREAM, { bold: true, outline: NAVY });
+    label(r.escaped ? "（門口那幾秒，大家都一樣急）" : "（不急，反正下一堂也在這間）", 640, 400, 16, INK, { body: true });
+    if (egg.timer > 0.8) label("按空白鍵或點一下畫面繼續", 640, 520, 18, CREAM, { body: true, bold: true, outline: NAVY });
   }
 }
 

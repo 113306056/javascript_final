@@ -22,7 +22,11 @@ const Sound = {
     this.master.connect(this.ctx.destination);
     this.musicBus = this.ctx.createGain();
     this.musicBus.gain.value = MUSIC_VOLUME;
-    this.musicBus.connect(this.master);
+    // 耳鳴時把音樂的高音濾掉，聽起來像隔著一層東西
+    this.lowpass = this.ctx.createBiquadFilter();
+    this.lowpass.type = "lowpass";
+    this.lowpass.frequency.value = 20000;
+    this.musicBus.connect(this.lowpass).connect(this.master);
   },
 
   toggleMute() {
@@ -70,6 +74,26 @@ const Sound = {
     src.connect(bp).connect(gain).connect(this.master);
     src.start(t);
   },
+
+  // level：0 = 正常，1 = 最悶
+  setMuffled(level) {
+    if (!this.lowpass) return;
+    const freq = 20000 * Math.pow(MUFFLE_FREQ / 20000, level);
+    this.lowpass.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
+    this.musicBus.gain.setTargetAtTime(MUSIC_VOLUME * (1 - level * 0.4), this.ctx.currentTime, 0.05);
+  },
+
+  // 噪音泡泡的敲擊：電鑽是低沉的叩，講電話是尖銳的嘰
+  knock(vol, kind) {
+    if (kind === "phone") this.tone(900 + Math.random() * 300, 0.08, { type: "square", vol: vol * 0.4, slideTo: 600 });
+    else this.burst(0.07, { vol, filter: 800, q: 5 });
+  },
+  // 戴耳機時，敲擊聲變成音符
+  chime(vol) {
+    const f = HEADPHONE_NOTES[Math.floor(Math.random() * HEADPHONE_NOTES.length)];
+    this.tone(f, 0.3, { type: "triangle", vol });
+  },
+  pickup() { [659, 880, 1319].forEach((f, i) => this.tone(f, 0.15, { type: "square", vol: 0.1, at: i * 0.06 })); },
 
   step() { this.burst(0.05, { vol: 0.12, filter: 500 + Math.random() * 200 }); },
   tick() { this.tone(1500, 0.05, { type: "square", vol: 0.08 }); },

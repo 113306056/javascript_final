@@ -76,6 +76,7 @@ function drawGreetingScene() {
 
   drawBig(friend, friendX, feet, null, { dy: friendDy, flip: true });
   drawBig(me, meX, feet, walk < 1 ? t : null, { dy: meDy });
+  drawCarriedStraws(meX, headY(me, feet) + meDy, straws, ENDING_SCALE); // 這一路背來的稻草
 
   const meHead = headY(me, feet) + meDy;
   const friendHead = headY(friend, feet) + friendDy;
@@ -190,15 +191,22 @@ function drawCollapseScene() {
     const px = lerp(1000, 260, t);
     const bumped = px < 700;
     const jolt = bumped && px > 560 ? Math.sin(endingTimer * 50) * 3 : 0;
+    // 背上的稻草；被擦到的那一下，最後一根從肩上滑落到地上
+    const bumpAt = (1000 - 700) / (1000 - 260) * COLLAPSE_PAUSE;
+    const fall = constrain((endingTimer - bumpAt) / 0.45, 0, 1);
+    const top = headY(me, feet);
     drawBig(me, 620 + jolt, feet, null, { angle: bumped ? 0.04 : 0 });
+    drawCarriedStraws(620 + jolt, top, MAX_STRAWS - 1, ENDING_SCALE);
+    if (fall > 0) drawStraw(lerp(650, 700, fall), lerp(top + 100, feet + 8, fall * fall), ENDING_SCALE, lerp(0.35, 1.45, fall));
+    else drawStraw(650, top + 100, ENDING_SCALE, 0.35);
     drawBig(passer, px, feet + 14, endingTimer);
     if (px < 900 && px > 380) chatBubble("借過。", px, headY(passer, feet + 14) - 8);
     image(vignette, 0, 0);
   } else {
     // 第二張：靜止畫面，不播放任何動畫
     dimScreen(170);
+    drawScatteredStraws(620, feet - 12, MAX_STRAWS, ENDING_SCALE); // 稻草散了一地
     drawBig(me, 620, feet + 18, null, { angle: 0.22 });
-    image(imgs.straws[MAX_STRAWS], 620 - 105, headY(me, feet) - 110);
     image(vignette, 0, 0);
   }
 }
