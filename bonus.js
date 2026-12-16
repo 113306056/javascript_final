@@ -377,9 +377,9 @@ function drawEgg() {
     dimScreen(140);
     image(imgs.ui.menuPanel, 446, 225);
     const r = eggResult;
-    label(r.escaped ? `你是第 ${r.rank} 個擠出教室的人` : "下課 30 秒了，你還在教室裡", 640, 300, 22, INK, { bold: true });
+    label(r.escaped ? `你是第 ${r.rank} 個擠出教室的人` : "下課 30 秒，你還在教室裡", 640, 300, 22, INK, { bold: true });
     label(r.title, 640, 350, 30, "#2f8f4e", { bold: true });
-    label(r.escaped ? "（門口那幾秒，大家其實都一樣急。）" : "（不急，反正下一堂也在這間。）", 640, 400, 16, INK);
+    label(r.escaped ? "（門口那幾秒，大家都一樣急）" : "（不急，反正下一堂也在這間）", 640, 400, 16, INK);
     if (egg.timer > 0.8) label("按空白鍵或點一下畫面繼續", 640, 520, 18, CREAM, { bold: true, outline: NAVY });
   }
 }
