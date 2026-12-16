@@ -25,6 +25,8 @@ python3 -m http.server 8000
 | `config.js` | 所有可調數值、各段設定、結局文字、素材清單 |
 | `audio.js` | 音效與背景音樂（Web Audio 即時合成，不需音檔） |
 | `sketch.js` | 遊戲邏輯與繪圖 |
+| `bonus.js` | 彩蛋小遊戲「擠出教室」（準時抵達後出現），也提供遲到結局用的教室場景 |
+| `endings.js` | 結局小動畫（打招呼、衝進教室、擦肩後停住） |
 | `public/assets/` | 圖片素材 |
 | `design.md` | 參數表，名稱與 `config.js` 一致 |
 | `specs/player/spec.md` | 角色位置、左右移動、道路邊界 |
@@ -79,7 +81,7 @@ python3 -m http.server 8000
 更新日期：2026-12-15
 
 - [ ] 真人試玩並調整難度。目前只用自動玩家模擬過：會規劃路線的自動玩家 150 局中有 115 局拿到 0–1 根稻草，但這不代表真人的難度。
-- [ ] 「遲到」與「壓垮」結局的圖（`end_late.png`、`end_collapse1.png`、`end_collapse2.png`）尚未提供，目前是深色背景。收到後改 `sketch.js` 的 `preload()` 與 `drawEnding()`。
+- [x] 結局改成小動畫（`endings.js`）：遲到結局用程式畫的教室，壓垮結局用當下的場景圖。之後若收到 `end_late.png` 等美術圖，可改 `endings.js` 的 `drawLateScene()`、`drawCollapseScene()`。
 - [x] 結算畫面上方緞帶顯示評價稱號（`RATINGS`）；選單上方緞帶仍是空白。
 - [ ] 第三段開頭，右側的樹有一小部分伸進道路，角色靠右時會短暫走在樹上。
 - [x] 已加入合成音效、背景音樂與手機觸控操作（觸控尚未在實機上測試）。

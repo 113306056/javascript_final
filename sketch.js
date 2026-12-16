@@ -7,7 +7,7 @@ const FONT = '"PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
 const STAGE_LENGTH = ROUTE_LENGTH / STAGES.length;
 
 // ======================= 狀態 =======================
-let scene = "TITLE"; // "TITLE" | "PLAYING" | "ENDING" | "SUMMARY"
+let scene = "TITLE"; // "TITLE" | "PLAYING" | "ENDING" | "EGG" | "SUMMARY"
 let menuOpen = false;
 let ending = null; // ENDINGS 的 key
 let endingTimer = 0;
@@ -85,6 +85,7 @@ function preload() {
       imgs.fence[set][part] = loadAsset(`fence/fence_${set}_${part}.png`);
     }
   }
+  preloadExtras(); // bonus.js：彩蛋與結局動畫用的人物
 }
 
 function setup() {
@@ -129,6 +130,7 @@ function resetGame() {
   nextAt = { ped: 150, fence: TUTORIAL_LENGTH, bubble: null };
   pendingPair = nextPedKind = null;
   ending = null;
+  eggResult = null;
   menuOpen = false;
   player.x = CANVAS_WIDTH / 2;
   player.img = imgs.player;
@@ -733,14 +735,20 @@ function drawMenu() {
 // ---------- 結局 ----------
 function endingReady() {
   if (ending === "collapsed") return endingTimer >= COLLAPSE_PAUSE;
-  return endingTimer >= LINE_REVEAL_TIME * (ENDINGS[ending].lines.length - 1);
+  return endingTimer >= endingIntro() + LINE_REVEAL_TIME * (ENDINGS[ending].lines.length - 1);
+}
+
+const ARRIVED = ["calm", "curt", "annoyed"];
+
+// 準時抵達的結局之後先玩彩蛋「擠出教室」，其他結局直接結算
+function leaveEnding() {
+  if (ARRIVED.includes(ending)) startEgg();
+  else scene = "SUMMARY";
 }
 
 function drawEnding() {
   const { lines } = ENDINGS[ending];
-  // 遲到與壓垮的美術圖尚未完成，暫用深色背景
-  if (ending === "late" || ending === "collapsed") background(24, 28, 40);
-  else image(imgs.title, 0, 0);
+  drawEndingScene(); // endings.js：結局小動畫
 
   const x = 450;
   const y = 488;
@@ -748,10 +756,13 @@ function drawEnding() {
   if (ending === "collapsed") {
     label(lines[endingReady() ? 1 : 0], x + 190, y + 98, 20, INK);
   } else {
-    const shown = Math.min(lines.length, 1 + Math.floor(endingTimer / LINE_REVEAL_TIME));
+    const shown = endingLinesShown();
     for (let i = 0; i < shown; i++) label(lines[i], x + 190, y + 66 + i * 32, 19, INK);
   }
-  if (endingReady()) label("按空白鍵或點一下畫面繼續", 640, 692, 18, CREAM, { bold: true, outline: NAVY });
+  if (endingReady()) {
+    const next = ARRIVED.includes(ending) ? "按空白鍵或點一下畫面繼續（下課彩蛋！）" : "按空白鍵或點一下畫面繼續";
+    label(next, 640, 692, 18, CREAM, { bold: true, outline: NAVY });
+  }
 }
 
 // ---------- 結算 ----------
@@ -767,6 +778,10 @@ function drawSummary() {
   label(ENDINGS[ending].summary, 640, 463, 24, INK);
   label(RATINGS[ending], 640, 82, 28, CREAM, { bold: true, outline: NAVY });
   label(recordText(), 640, 578, 18, INK, { bold: true });
+  if (eggResult) {
+    const egg = eggResult.escaped ? `彩蛋：第 ${eggResult.rank} 個擠出教室・${eggResult.title}` : "彩蛋：被人潮留在教室";
+    label(egg, 640, 668, 18, CREAM, { bold: true, outline: NAVY });
+  }
   label("按空白鍵或點一下畫面，再走一次。", 640, 616, 20, INK);
 }
 
@@ -779,7 +794,7 @@ function recordText() {
 
 // ======================= 輸入 =======================
 function hasMenu() {
-  return scene === "PLAYING" || scene === "SUMMARY";
+  return scene === "PLAYING" || scene === "EGG" || scene === "SUMMARY";
 }
 
 // 只攔截用到的按鍵，其餘（F12、重新整理等）交還瀏覽器
@@ -796,14 +811,15 @@ function keyPressed() {
   if (key === " ") {
     if (menuOpen) return false;
     if (scene === "TITLE" || scene === "SUMMARY") resetGame();
-    else if (scene === "ENDING" && endingReady()) scene = "SUMMARY";
+    else if (scene === "ENDING" && endingReady()) leaveEnding();
+    else if (scene === "EGG") eggPressed(0, 0, false);
     return false;
   }
   if ([LEFT_ARROW, RIGHT_ARROW, UP_ARROW, DOWN_ARROW].includes(keyCode)) return false;
 }
 
 // 滑鼠點擊與手機點擊共用：選單按鈕、選單選項，或當作「空白鍵」
-function pointerPressed(x, y) {
+function pointerPressed(x, y, isTouch = false) {
   Sound.init();
   if (hasMenu() && inRect(MENU_BUTTON, x, y)) {
     menuOpen = !menuOpen;
@@ -814,7 +830,8 @@ function pointerPressed(x, y) {
     return;
   }
   if (scene === "TITLE" || scene === "SUMMARY") resetGame();
-  else if (scene === "ENDING" && endingReady()) scene = "SUMMARY";
+  else if (scene === "ENDING" && endingReady()) leaveEnding();
+  else if (scene === "EGG") eggPressed(x, y, isTouch);
 }
 
 function mousePressed() {
@@ -823,7 +840,7 @@ function mousePressed() {
 
 function touchStarted() {
   const t = touches[touches.length - 1];
-  if (t) pointerPressed(t.x, t.y);
+  if (t) pointerPressed(t.x, t.y, true);
   return false; // 避免手機捲動或縮放畫面
 }
 
@@ -836,12 +853,14 @@ function draw() {
   const dt = Math.min(deltaTime / 1000, 0.1); // 切換分頁回來時避免暴衝
   if (scene === "PLAYING" && !menuOpen) updateGame(dt);
   else if (scene === "ENDING") endingTimer += dt;
-  Sound.updateMusic(scene === "PLAYING" && !menuOpen);
+  else if (scene === "EGG" && !menuOpen) updateEgg(dt);
+  Sound.updateMusic(!menuOpen && (scene === "PLAYING" || (scene === "EGG" && egg.phase === "play")));
 
   if (scene === "TITLE") drawTitle();
   else if (scene === "ENDING") drawEnding();
   else {
     if (scene === "SUMMARY") drawSummary();
+    else if (scene === "EGG") drawEgg();
     else {
       drawWorld();
       drawHud();

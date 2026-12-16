@@ -158,3 +158,39 @@ const RATINGS = {
   late: "遲到也要優雅",
   collapsed: "被壓垮的稻草人",
 };
+
+// ---------- 結局動畫 ----------
+const ENDING_SCALE = 2; // 結局畫面裡的人物放大倍率（像素圖整數倍放大）
+const ENDING_WALK_TIME = 1.2; // 抵達結局：角色走到朋友面前的時間（秒），之後才開始出現對話
+const LATE_WALK_TIME = 1.6; // 遲到結局：衝進教室走到座位的時間（秒）
+const ENDING_FRIEND_FILE = "ped/npc_stop_03.png"; // 跟你說早安的朋友
+// 人物頭上的對話泡泡：[朋友, 你, 你的內心話]
+const ENDING_BUBBLES = {
+  calm: ["早安！", "早！", "♪"],
+  curt: ["早安！", "嗯。", "……？"],
+  annoyed: ["早安！", "齁呦，什麼啦——", "……"],
+};
+
+// ---------- 彩蛋：擠出教室 ----------
+// 準時抵達（從容／敷衍／煩躁）後才會出現。下課鐘響，全班一起往門口擠。
+const EGG_TIME = 30; // 秒
+const EGG_INTRO_TIME = 2.2; // 開場說明顯示多久（秒）
+const EGG_PLAYER_SPEED = 2.6; // px／影格
+const EGG_CROWD_SPEED = [1.2, 1.8]; // 同學走路速度範圍
+const EGG_CROWD_DELAY = 2.5; // 同學收書包的時間，0 到這個秒數之間隨機
+const EGG_RADIUS = 14; // 每個人腳下的碰撞圓半徑
+const EGG_PLAYER_MASS = 2; // 你比同學「重」，推擠時比較不會被推開
+const EGG_SHOUT_RADIUS = 90; // 「借過！」影響範圍
+const EGG_SHOUT_FORCE = 7; // 「借過！」把周圍同學推開的速度
+const EGG_SHOUT_COOLDOWN = 1.2; // 秒
+const EGG_CROWD_FILES = [
+  ...numbered("npc_block", ["01", "02", "05", "10", "11"]),
+  ...numbered("npc_stop", ["03", "07", "13", "15"]),
+];
+// 依名次給稱號：[名次上限, 稱號]
+const EGG_RATINGS = [
+  [6, "人潮破浪者"],
+  [12, "順流而出"],
+  [20, "跟著大家走"],
+  [Infinity, "最後一個關燈"],
+];
