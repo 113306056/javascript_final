@@ -75,6 +75,8 @@ function drawPressureRows() {
 
 // ---------- 封面說明卡（右上角「i」按鈕打開） ----------
 const HOW_CARD = { x: 410, y: 200, w: 460, h: 278 };
+const HOW_CARD_SCALE = 0.95; // 說明卡整張縮放
+const HOW_CARD_DROP = 24; // 說明卡往下移幾 px
 const INFO_BUTTON = { x: 1222, y: 56, r: 30 };
 let howOpen = false;
 
@@ -108,7 +110,7 @@ function drawHowToOverlay() {
   rect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   pop();
   drawHowToCard();
-  label("點一下任意處，或按空白鍵關閉", 640, HOW_CARD.y + HOW_CARD.h + 30, 18, CREAM, { body: true, outline: NAVY });
+  label("點一下任意處，或按空白鍵關閉", 640, HOW_CARD.y + HOW_CARD.h + HOW_CARD_DROP + 24, 18, CREAM, { body: true, outline: NAVY });
 }
 
 // 封面的點擊：回傳 true 表示已處理（不要開始遊戲）
@@ -136,15 +138,22 @@ function titleInfoKey() {
   return false;
 }
 
+// 以卡片中心縮放，文字跟著一起縮
 function drawHowToCard() {
   const { x, y, w, h } = HOW_CARD;
-  image(imgs.ui.howCard, x, y, w, h);
-  label("遊戲說明", x + 262, y + 25, 20, CREAM, { bold: true });
+  push();
+  translate(x + w / 2, y + h / 2 + HOW_CARD_DROP);
+  scale(HOW_CARD_SCALE);
+  translate(-w / 2, -h / 2);
+  image(imgs.ui.howCard, 0, 0, w, h);
+  label("遊戲說明", 262, 25, 20, CREAM, { bold: true });
+  // 內容從緞帶下方開始，不會被標題擋到
   HOW_TO_PLAY.forEach(([head, text], i) => {
-    const ly = y + 70 + i * 29;
-    label(head, x + 76, ly, 16, "#2f5f9e", { body: true, bold: true });
-    leftLabel(text, x + 104, ly, 14, INK);
+    const ly = 80 + i * 27;
+    label(head, 88, ly, 16, "#2f5f9e", { body: true, bold: true });
+    leftLabel(text, 114, ly, 14, INK);
   });
+  pop();
 }
 
 function leftLabel(str, x, y, size, col) {

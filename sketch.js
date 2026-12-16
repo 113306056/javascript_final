@@ -585,7 +585,7 @@ function drawTitle() {
   label("政大移動迷宮", 640, 112, 32, INK, { bold: true });
   drawInfoButton(); // stress.js：右上角「i」，點了才打開遊戲說明
   const style = { bold: true, outline: NAVY };
-  label("今天也要準時到教室。", 640, 586, 26, CREAM, { ...style, body: true });
+  label("今天也要準時到教室", 640, 586, 26, CREAM, { ...style, body: true });
   label("左右方向鍵或 A／D 移動（手機：按住畫面左右半邊）　M：聲音開關", 640, 630, 18, CREAM, { ...style, body: true });
   label("按空白鍵或點一下畫面開始", 640, 676, 24, "#ffe08a", { ...style, body: true });
   if (failedAssets.length) {
