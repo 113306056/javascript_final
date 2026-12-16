@@ -64,7 +64,7 @@
 
 ### Requirement: 角色外觀
 
-每一局開始時，系統 SHALL 從男、女兩個玩家角色（`player_male.png`、`player_female.png`）中隨機選一個，整局使用同一個角色；「重新開始」與「再走一次」都要重新隨機。
+每一局開始時，玩家角色 SHALL 使用 `PLAYER_FILE`（`ped/npc_stop_14.png`）。移動中角色 SHALL 有走路效果：身體上下晃動，腳每隔 `STEP_TIME` 左右交替；碰撞停頓時站著不動。
 角色圖 MUST 以素材包中已縮好的尺寸原尺寸顯示，不再於程式中縮放。
 角色沒有逐格走路動畫，改由程式讓角色以 `BOB_AMPLITUDE` 的幅度、`BOB_PERIOD` 的週期上下輕微晃動，表現走路；停頓時 MUST 停止晃動。
 

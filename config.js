@@ -8,6 +8,9 @@ const PLAYER_Y = 576; // 角色中心的垂直位置
 const PLAYER_SPEED = 6;
 const BOB_AMPLITUDE = 2;
 const BOB_PERIOD = 0.4; // 秒
+const PLAYER_FILE = "ped/npc_stop_14.png"; // 玩家圖
+const STEP_TIME = 0.2; // 走路時左右腳交替一次的時間（秒）
+const LEG_HEIGHT = 14; // 玩家圖最下方多少 px 是腳，走路時左右交替
 
 // ---------- 碰撞與稻草 ----------
 const MAX_STRAWS = 5;
@@ -40,9 +43,7 @@ const SCROLL_SPEED_START = 2;
 const SCROLL_SPEED_MAX = 4;
 const TUTORIAL_LENGTH = 900;
 const STAGE_BANNER_TIME = 1.5; // 秒
-const CLOCK_START = 8 * 60; // 08:00（以分鐘表示）
-const CLOCK_END = 8 * 60 + 10; // 08:10
-const TIME_LIMIT = 60; // 秒
+const TIME_LIMIT = 120; // 秒；時鐘從 02:00 倒數到 00:00
 const SPAWN_JITTER = 0.3; // 生成間隔 ±30%
 
 // lane：場景圖中道路的左右邊界（x）。interval：生成間隔（距離 px），null = 不生成。
@@ -117,4 +118,43 @@ const UI_FILES = {
   menuButton: "ui/ui_18.png",
   menuPanel: "ui/ui_23.png",
   titleBanner: "ui/ui_25.png",
+};
+
+// ---------- 倒數壓迫感 ----------
+const HURRY_TIME = 10; // 剩幾秒時時鐘變紅、閃爍並發出滴答聲
+const STAGE_TIME_BONUS = 5; // 進入下一段時加回的秒數
+
+// ---------- 回饋與畫面細節 ----------
+const HIT_FX_TIME = 0.7; // 撞到時頭上「！」顯示多久（秒）
+const STRAW_SHAKE_TIME = 0.4; // 稻草欄抖動多久（秒）
+const STAGE_FADE_TIME = 0.8; // 換段時畫面從暗轉亮的時間（秒）
+const FADE_IN_TOP = 40; // 障礙物腳底在此 y 以上完全透明（避開上方時鐘）
+const FADE_IN_RANGE = 100; // 從透明到完全不透明的距離（px）
+const VIGNETTE_STRENGTH = 0.45; // 畫面四周暗角的濃度（0–1）
+const PED_LEG_HEIGHT = 12; // 不讓路的人圖片下方屬於腳的高度
+const CHAT_CHANCE = 0.4; // 停滯的人頭上冒出對話泡泡的機率
+const PED_CHATTER = [
+  "等一下吃什麼？", "作業寫完了嗎？", "欸你有聽說嗎", "好想睡……", "社課幾點？",
+  "這裡怎麼又在施工", "拍一張再走", "我忘記帶傘了", "期中考幾分？", "等我一下！",
+];
+
+// ---------- 聲音（Web Audio 合成，M 鍵開關） ----------
+const SOUND_VOLUME = 0.6;
+const MUSIC_VOLUME = 0.35;
+const MUSIC_BPM = 112;
+// 旋律（八分音符，0 = 休止）與每小節的低音，C 大調五聲音階
+const MUSIC_MELODY = [
+  523, 587, 659, 0, 784, 659, 587, 0, 523, 587, 659, 784, 880, 0, 784, 0,
+  659, 784, 880, 0, 1047, 880, 784, 0, 659, 587, 523, 587, 659, 0, 0, 0,
+];
+const MUSIC_BASS = [131, 165, 175, 196, 131, 165, 147, 196];
+
+// ---------- 紀錄與評價 ----------
+const RECORD_KEY = "nccu-maze-best"; // localStorage 的鍵名
+const RATINGS = {
+  calm: "從容學霸",
+  curt: "匆忙趕路人",
+  annoyed: "狼狽衝刺王",
+  late: "遲到也要優雅",
+  collapsed: "被壓垮的稻草人",
 };

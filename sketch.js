@@ -21,6 +21,14 @@ let invincibleTimer = 0;
 let noiseTimer = 0;
 let bannerTimer = 0;
 let walkTime = 0; // 走路晃動用，停頓時不增加
+let hitFxTimer = 0; // 頭上「！」
+let strawShakeTimer = 0;
+let fadeTimer = 0; // 換段轉場
+let lastStep = 0; // 上一次腳步聲的步數
+let lastSecond = 0; // 最後 10 秒滴答聲用
+let bonusTimer = 0; // 「+5 秒」提示
+let record = null; // 本局結束時的紀錄比較結果
+let vignette = null;
 
 let obstacles = [];
 let nextAt = {}; // 各種障礙物下一次生成的路線進度
@@ -28,21 +36,45 @@ let nextPedKind = null; // 抽中的行人種類保留到放得下為止，維�
 let pendingPair = null; // S 形繞路的第二座圍籬：{ at, gapOnLeft }
 
 const player = { x: 0, img: null }; // x 為中心
-const imgs = { ui: {}, straws: [], bg: [], ped: { stop: [], block: [] }, fence: {}, players: [] };
+const imgs = { ui: {}, straws: [], bg: [], ped: { stop: [], block: [] }, fence: {}, player: null };
 const failedAssets = [];
 
 // ======================= 載入 =======================
 function loadAsset(path) {
-  return loadImage(ASSET_ROOT + path, undefined, () => {
+  const fail = () => {
     failedAssets.push(path);
     console.warn("圖片載入失敗：", path);
-  });
+  };
+  if (location.protocol === "file:") return loadImageFromFile(path, fail);
+  return loadImage(ASSET_ROOT + path, undefined, fail);
+}
+
+// 直接點開 index.html（file://）時，瀏覽器會擋下 loadImage 使用的 fetch，
+// 改用 <img> 載入再畫進 p5.Image，讓不開本機伺服器也能玩。
+function loadImageFromFile(path, fail) {
+  const pImg = new p5.Image(1, 1);
+  const inst = p5.instance;
+  inst._incrementPreload();
+  const el = new Image();
+  el.onload = () => {
+    pImg.width = pImg.canvas.width = el.width;
+    pImg.height = pImg.canvas.height = el.height;
+    pImg.drawingContext.drawImage(el, 0, 0);
+    pImg.modified = true;
+    inst._decrementPreload();
+  };
+  el.onerror = () => {
+    fail();
+    inst._decrementPreload();
+  };
+  el.src = ASSET_ROOT + path;
+  return pImg;
 }
 
 function preload() {
   imgs.title = loadAsset("screens/title.png");
   imgs.result = loadAsset("screens/result_bg.png");
-  imgs.players = [loadAsset("player/player_male.png"), loadAsset("player/player_female.png")];
+  imgs.player = loadAsset(PLAYER_FILE);
   imgs.bg = STAGES.map((s) => loadAsset(s.bg));
   for (let i = 0; i <= MAX_STRAWS; i++) imgs.straws.push(loadAsset(`ui/straw_${i}.png`));
   for (const key in UI_FILES) imgs.ui[key] = loadAsset(UI_FILES[key]);
@@ -58,6 +90,21 @@ function preload() {
 function setup() {
   createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
   noSmooth(); // 保持像素圖邊緣銳利
+  vignette = createVignette();
+}
+
+// 四周暗角：只畫一次，之後每個影格直接貼上
+function createVignette() {
+  const g = createGraphics(CANVAS_WIDTH, CANVAS_HEIGHT);
+  const ctx = g.drawingContext;
+  const cx = CANVAS_WIDTH / 2;
+  const cy = CANVAS_HEIGHT / 2;
+  const grad = ctx.createRadialGradient(cx, cy, CANVAS_HEIGHT * 0.35, cx, cy, CANVAS_WIDTH * 0.62);
+  grad.addColorStop(0, "rgba(20, 15, 30, 0)");
+  grad.addColorStop(1, `rgba(20, 15, 30, ${VIGNETTE_STRENGTH})`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  return g;
 }
 
 // ======================= 路線 =======================
@@ -73,6 +120,10 @@ function resetGame() {
   progress = elapsed = straws = 0;
   stats = { fence: 0, bubble: 0, ped: 0 };
   stallTimer = invincibleTimer = noiseTimer = walkTime = 0;
+  hitFxTimer = strawShakeTimer = bonusTimer = lastStep = 0;
+  fadeTimer = STAGE_FADE_TIME;
+  lastSecond = TIME_LIMIT;
+  record = null;
   bannerTimer = STAGE_BANNER_TIME;
   obstacles = [];
   nextAt = { ped: 150, fence: TUTORIAL_LENGTH, bubble: null };
@@ -80,7 +131,7 @@ function resetGame() {
   ending = null;
   menuOpen = false;
   player.x = CANVAS_WIDTH / 2;
-  player.img = random(imgs.players);
+  player.img = imgs.player;
   scene = "PLAYING";
 }
 
@@ -171,6 +222,7 @@ class Pedestrian extends Obstacle {
     this.w = img.width;
     this.vx = 0;
     this.age = random(BOB_PERIOD);
+    this.chat = kind === "stop" && random() < CHAT_CHANCE ? random(PED_CHATTER) : null;
   }
   update(dt) {
     if (this.kind !== "block") return;
@@ -187,8 +239,15 @@ class Pedestrian extends Obstacle {
       && this.y + HITBOX_INSET < box.bottom && this.bottom - HITBOX_INSET > box.top;
   }
   draw() {
-    const bob = this.kind === "block" ? bobOffset(this.age) : 0;
-    image(this.img, Math.round(this.x - this.w / 2), Math.round(this.y + bob));
+    const x = Math.round(this.x - this.w / 2);
+    const y = Math.round(this.y);
+    if (this.kind === "block") drawWalker(this.img, x, y, this.age, PED_LEG_HEIGHT);
+    else image(this.img, x, y);
+  }
+  // 對話泡泡另外畫在最上層，才不會被其他人擋住
+  drawChat() {
+    if (!this.chat || this.y < 110 || this.y > 430) return;
+    chatBubble(this.chat, this.x, this.y - 6);
   }
 }
 
@@ -331,12 +390,20 @@ function touch(o) {
   stats[o.type] += 1;
   stallTimer = HIT_STALL;
   invincibleTimer = INVINCIBLE_TIME;
-  if (o.type === "bubble") noiseTimer = NOISE_DURATION;
+  hitFxTimer = HIT_FX_TIME;
+  strawShakeTimer = STRAW_SHAKE_TIME;
+  if (o.type === "bubble") {
+    noiseTimer = NOISE_DURATION;
+    Sound.noise();
+  } else if (o.type === "fence") Sound.bump();
+  else Sound.push();
 }
 
 function movePlayer(f) {
-  const left = keyIsDown(LEFT_ARROW) || keyIsDown(65);
-  const right = keyIsDown(RIGHT_ARROW) || keyIsDown(68);
+  // 觸控：按住畫面左半邊往左、右半邊往右（上方 HUD 區域不算）
+  const held = touches.filter((t) => t.y > 110);
+  const left = keyIsDown(LEFT_ARROW) || keyIsDown(65) || held.some((t) => t.x < CANVAS_WIDTH / 2);
+  const right = keyIsDown(RIGHT_ARROW) || keyIsDown(68) || held.some((t) => t.x >= CANVAS_WIDTH / 2);
   const dir = (right ? 1 : 0) - (left ? 1 : 0);
   if (dir === 0) return;
   player.x += dir * PLAYER_SPEED * f;
@@ -358,7 +425,14 @@ function scrollWorld(f) {
   for (const o of obstacles) o.y += dy;
   const before = stageIndex(progress);
   progress += dy;
-  if (stageIndex(progress) !== before) bannerTimer = STAGE_BANNER_TIME;
+  if (stageIndex(progress) !== before) {
+    bannerTimer = STAGE_BANNER_TIME;
+    fadeTimer = STAGE_FADE_TIME;
+    elapsed = Math.max(0, elapsed - STAGE_TIME_BONUS);
+    bonusTimer = STAGE_BANNER_TIME;
+    Sound.bonus();
+  }
+  return dy;
 }
 
 function updateGame(dt) {
@@ -369,13 +443,25 @@ function updateGame(dt) {
   invincibleTimer = Math.max(0, invincibleTimer - dt);
   noiseTimer = Math.max(0, noiseTimer - dt);
   bannerTimer = Math.max(0, bannerTimer - dt);
+  hitFxTimer = Math.max(0, hitFxTimer - dt);
+  strawShakeTimer = Math.max(0, strawShakeTimer - dt);
+  fadeTimer = Math.max(0, fadeTimer - dt);
+  bonusTimer = Math.max(0, bonusTimer - dt);
+
+  const secondsLeft = Math.ceil(TIME_LIMIT - elapsed);
+  if (secondsLeft < lastSecond && secondsLeft <= HURRY_TIME && secondsLeft > 0) Sound.tick();
+  lastSecond = secondsLeft;
 
   for (const o of obstacles) o.update(dt);
   if (!stalled) {
-    walkTime += dt;
+    const x0 = player.x;
     movePlayer(f);
     clampPlayer();
-    scrollWorld(f);
+    const dy = scrollWorld(f);
+    if (dy > 0.01 || Math.abs(player.x - x0) > 0.01) walkTime += dt; // 被圍籬擋住又沒左右移動時，原地站著
+    const steps = Math.floor(walkTime / STEP_TIME);
+    if (steps !== lastStep) Sound.step();
+    lastStep = steps;
     updateSpawns();
   }
 
@@ -397,6 +483,44 @@ function finish(key) {
   ending = key;
   endingTimer = 0;
   scene = "ENDING";
+  if (key === "collapsed") Sound.collapse();
+  else if (key === "late") Sound.bell();
+  else Sound.arrive();
+  record = saveRecord(key);
+}
+
+// 最佳紀錄存在瀏覽器（localStorage）：準時抵達時剩最多時間、最少稻草
+function loadRecord() {
+  try {
+    return JSON.parse(localStorage.getItem(RECORD_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveRecord(key) {
+  const best = loadRecord();
+  const result = { best, newTime: false, newStraws: false };
+  if (key === "late" || key === "collapsed") return result;
+  const left = Math.max(0, Math.ceil(TIME_LIMIT - elapsed));
+  if (best.timeLeft === undefined || left > best.timeLeft) {
+    best.timeLeft = left;
+    result.newTime = true;
+  }
+  if (best.straws === undefined || straws < best.straws) {
+    best.straws = straws;
+    result.newStraws = true;
+  }
+  try {
+    localStorage.setItem(RECORD_KEY, JSON.stringify(best));
+  } catch {
+    // 無痕模式等無法儲存時就不記錄
+  }
+  return result;
+}
+
+function formatTime(sec) {
+  return `${nf(Math.floor(sec / 60), 2)}:${nf(sec % 60, 2)}`;
 }
 
 // ======================= 繪圖小工具 =======================
@@ -418,8 +542,8 @@ function label(str, x, y, size, col, { bold = false, outline = null } = {}) {
   ctx.restore();
 }
 
-function inRect(r) {
-  return mouseX >= r.x && mouseX <= r.x + r.w && mouseY >= r.y && mouseY <= r.y + r.h;
+function inRect(r, x = mouseX, y = mouseY) {
+  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 }
 
 // ======================= 畫面 =======================
@@ -429,8 +553,8 @@ function drawTitle() {
   label("政大移動迷宮", 640, 112, 32, INK, { bold: true });
   const style = { bold: true, outline: NAVY };
   label("今天也要準時到教室。", 640, 586, 26, CREAM, style);
-  label("←→ 或 A／D 左右移動", 640, 630, 20, CREAM, style);
-  label("按空白鍵開始", 640, 676, 24, "#ffe08a", style);
+  label("←→ 或 A／D 左右移動（手機：按住畫面左右半邊）　M：聲音開關", 640, 630, 18, CREAM, style);
+  label("按空白鍵或點一下畫面開始", 640, 676, 24, "#ffe08a", style);
   if (failedAssets.length) {
     label(`有 ${failedAssets.length} 張圖片載入失敗，請看 Console`, 640, 14, 14, CREAM, { outline: "#a02020" });
   }
@@ -448,29 +572,126 @@ function drawWorld() {
   // 依腳底位置由遠到近繪製
   const feet = PLAYER_Y + player.img.height / 2;
   const sorted = [...obstacles].sort((a, b) => a.bottom - b.bottom);
-  for (const o of sorted) if (o.bottom <= feet) o.draw();
+  for (const o of sorted) if (o.bottom <= feet) drawFaded(o);
   drawPlayer();
-  for (const o of sorted) if (o.bottom > feet) o.draw();
+  for (const o of sorted) if (o.bottom > feet) drawFaded(o);
+  for (const o of sorted) if (o.drawChat) o.drawChat();
+  drawHitFx();
   pop();
+
+  image(vignette, 0, 0);
+  if (fadeTimer > 0) {
+    push();
+    noStroke();
+    fill(20, 25, 40, 255 * (fadeTimer / STAGE_FADE_TIME));
+    rect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    pop();
+  }
+}
+
+// 障礙物從畫面上方淡入，避免突然出現在時鐘後面
+function drawFaded(o) {
+  const a = constrain((o.bottom - FADE_IN_TOP) / FADE_IN_RANGE, 0, 1);
+  if (a <= 0) return;
+  drawingContext.globalAlpha = a;
+  o.draw();
+  drawingContext.globalAlpha = 1;
+}
+
+let lastWalkTime = 0;
+let standingFrames = 0;
+function isWalking() {
+  if (walkTime !== lastWalkTime) standingFrames = 0;
+  else standingFrames++;
+  lastWalkTime = walkTime;
+  return standingFrames < 2;
 }
 
 function drawPlayer() {
   if (invincibleTimer > 0 && Math.floor(invincibleTimer * 10) % 2 === 1) return; // 閃爍
-  const bob = stallTimer > 0 ? 0 : bobOffset(walkTime);
+  const img = player.img;
   const box = playerBox();
-  image(player.img, Math.round(box.left), Math.round(box.top + bob));
+  const x = Math.round(box.left);
+  const y = Math.round(box.top);
+  if (stallTimer > 0 || !isWalking()) {
+    image(img, x, y); // 被撞停頓或被擋住時站著不動
+    return;
+  }
+  drawWalker(img, x, y, walkTime, LEG_HEIGHT);
 }
 
+// 走路：身體上下晃動、左右微擺，腳每一步左右交替（把腳的部分水平翻轉）
+function drawWalker(img, x, y, t, legH) {
+  const step = Math.floor(t / STEP_TIME) % 2;
+  const bob = Math.round(Math.abs(Math.sin((t / STEP_TIME) * PI)) * -BOB_AMPLITUDE);
+  const sway = step ? 1 : -1;
+  const bodyH = img.height - legH;
+  if (step) {
+    push();
+    translate(x + img.width, y + bodyH);
+    scale(-1, 1);
+    image(img, 0, 0, img.width, legH, 0, bodyH, img.width, legH);
+    pop();
+  } else {
+    image(img, x, y + bodyH, img.width, legH, 0, bodyH, img.width, legH);
+  }
+  image(img, x + sway, y + bob, img.width, bodyH, 0, 0, img.width, bodyH);
+}
+
+// 撞到時頭上的橘色「！」與三條驚嚇線
+function drawHitFx() {
+  if (hitFxTimer <= 0) return;
+  const t = 1 - hitFxTimer / HIT_FX_TIME;
+  const x = player.x;
+  const y = PLAYER_Y - player.img.height / 2 - 18 - Math.min(t, 0.2) * 40;
+  push();
+  stroke("#f28c28");
+  strokeWeight(4);
+  for (const a of [-0.6, 0, 0.6]) {
+    line(x + 14 + Math.sin(a) * 10, y - 6 - Math.cos(a) * 10, x + 14 + Math.sin(a) * 18, y - 6 - Math.cos(a) * 18);
+  }
+  pop();
+  label("！", x, y, 28, "#f28c28", { bold: true, outline: CREAM });
+}
+
+function chatBubble(str, x, bottom) {
+  const ctx = drawingContext;
+  ctx.save();
+  ctx.font = `bold 13px ${FONT}`;
+  const w = ctx.measureText(str).width + 16;
+  ctx.restore();
+  const h = 24;
+  const left = constrain(x - w / 2, 4, CANVAS_WIDTH - w - 4);
+  push();
+  fill(CREAM);
+  stroke(INK);
+  strokeWeight(2);
+  rect(left, bottom - h - 6, w, h, 8);
+  triangle(x - 5, bottom - 7, x + 5, bottom - 7, x, bottom);
+  noStroke();
+  rect(x - 4, bottom - 9, 8, 3); // 蓋掉三角形與框之間的線
+  pop();
+  label(str, left + w / 2, bottom - 6 - h / 2, 13, INK, { bold: true });
+}
+
+// 剩餘時間 mm:ss，從 TIME_LIMIT 倒數到 00:00
 function clockText() {
-  const minutes = Math.floor(lerp(CLOCK_START, CLOCK_END, Math.min(1, elapsed / TIME_LIMIT)));
-  return `${nf(Math.floor(minutes / 60), 2)}:${nf(minutes % 60, 2)}`;
+  return formatTime(Math.max(0, Math.ceil(TIME_LIMIT - elapsed)));
 }
 
 function drawHud() {
-  image(imgs.straws[Math.min(straws, MAX_STRAWS)], 20, 16);
+  const shake = strawShakeTimer > 0 ? Math.round(Math.sin(strawShakeTimer * 60) * 5 * (strawShakeTimer / STRAW_SHAKE_TIME)) : 0;
+  image(imgs.straws[Math.min(straws, MAX_STRAWS)], 20 + shake, 16);
   const clockX = Math.round((CANVAS_WIDTH - imgs.ui.clock.width) / 2);
+  const hurry = TIME_LIMIT - elapsed <= HURRY_TIME;
+  const blink = hurry && Math.floor(elapsed * 4) % 2 === 0;
+  const size = hurry ? 32 + Math.round(Math.abs(Math.sin(elapsed * PI)) * 4) : 32;
   image(imgs.ui.clock, clockX, 4);
-  label(clockText(), clockX + 194, 58, 32, INK, { bold: true });
+  label(clockText(), clockX + 194, 58, size, blink ? "#d22f2f" : hurry ? "#9e1f1f" : INK, { bold: true });
+  if (bonusTimer > 0) {
+    const t = 1 - bonusTimer / STAGE_BANNER_TIME;
+    label(`+${STAGE_TIME_BONUS} 秒`, clockX + 194, 120 - t * 16, 24, "#2f8f4e", { bold: true, outline: CREAM });
+  }
   if (bannerTimer > 0) {
     const stage = STAGES[stageIndex(progress)];
     image(imgs.ui.stageBanner, 450, 250);
@@ -530,7 +751,7 @@ function drawEnding() {
     const shown = Math.min(lines.length, 1 + Math.floor(endingTimer / LINE_REVEAL_TIME));
     for (let i = 0; i < shown; i++) label(lines[i], x + 190, y + 66 + i * 32, 19, INK);
   }
-  if (endingReady()) label("按空白鍵繼續", 640, 692, 18, CREAM, { bold: true, outline: NAVY });
+  if (endingReady()) label("按空白鍵或點一下畫面繼續", 640, 692, 18, CREAM, { bold: true, outline: NAVY });
 }
 
 // ---------- 結算 ----------
@@ -544,7 +765,16 @@ function drawSummary() {
   });
   label(straws === 0 ? "今天一根稻草都沒有。" : `今天你累積了 ${straws} 根稻草。`, 641, 379, 20, CREAM, { bold: true });
   label(ENDINGS[ending].summary, 640, 463, 24, INK);
-  label("按空白鍵，再走一次。", 640, 616, 20, INK);
+  label(RATINGS[ending], 640, 82, 28, CREAM, { bold: true, outline: NAVY });
+  label(recordText(), 640, 578, 18, INK, { bold: true });
+  label("按空白鍵或點一下畫面，再走一次。", 640, 616, 20, INK);
+}
+
+function recordText() {
+  const best = record ? record.best : loadRecord();
+  if (best.timeLeft === undefined) return "最佳紀錄：還沒有準時抵達過";
+  const isNew = record && (record.newTime || record.newStraws) ? "　★ 新紀錄！" : "";
+  return `最佳紀錄：剩 ${formatTime(best.timeLeft)} 抵達・最少 ${best.straws} 根稻草${isNew}`;
 }
 
 // ======================= 輸入 =======================
@@ -554,6 +784,11 @@ function hasMenu() {
 
 // 只攔截用到的按鍵，其餘（F12、重新整理等）交還瀏覽器
 function keyPressed() {
+  Sound.init();
+  if (key === "m" || key === "M") {
+    Sound.toggleMute();
+    return false;
+  }
   if (keyCode === ESCAPE && hasMenu()) {
     menuOpen = !menuOpen;
     return false;
@@ -567,10 +802,33 @@ function keyPressed() {
   if ([LEFT_ARROW, RIGHT_ARROW, UP_ARROW, DOWN_ARROW].includes(keyCode)) return false;
 }
 
+// 滑鼠點擊與手機點擊共用：選單按鈕、選單選項，或當作「空白鍵」
+function pointerPressed(x, y) {
+  Sound.init();
+  if (hasMenu() && inRect(MENU_BUTTON, x, y)) {
+    menuOpen = !menuOpen;
+    return;
+  }
+  if (menuOpen) {
+    MENU_OPTIONS.find((o) => inRect(o, x, y))?.run();
+    return;
+  }
+  if (scene === "TITLE" || scene === "SUMMARY") resetGame();
+  else if (scene === "ENDING" && endingReady()) scene = "SUMMARY";
+}
+
 function mousePressed() {
-  if (!hasMenu()) return;
-  if (inRect(MENU_BUTTON)) menuOpen = !menuOpen;
-  else if (menuOpen) MENU_OPTIONS.find(inRect)?.run();
+  pointerPressed(mouseX, mouseY);
+}
+
+function touchStarted() {
+  const t = touches[touches.length - 1];
+  if (t) pointerPressed(t.x, t.y);
+  return false; // 避免手機捲動或縮放畫面
+}
+
+function touchEnded() {
+  return false;
 }
 
 // ======================= 主迴圈 =======================
@@ -578,6 +836,7 @@ function draw() {
   const dt = Math.min(deltaTime / 1000, 0.1); // 切換分頁回來時避免暴衝
   if (scene === "PLAYING" && !menuOpen) updateGame(dt);
   else if (scene === "ENDING") endingTimer += dt;
+  Sound.updateMusic(scene === "PLAYING" && !menuOpen);
 
   if (scene === "TITLE") drawTitle();
   else if (scene === "ENDING") drawEnding();

@@ -9,10 +9,13 @@
     /* 視窗比 1280×720 小時等比縮小，不放大 */
     canvas { width: min(1280px, 100vw, 177.78vh) !important; height: auto !important; display: block; }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
+  <!-- p5.js 1.9.4 已放在 lib/，離線也能執行；找不到時才改從 CDN 載入 -->
+  <script src="./lib/p5.min.js"></script>
+  <script>window.p5 || document.write('<script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"><\/script>');</script>
 </head>
 <body>
-  <script src="./config.js"></script>
-  <script src="./sketch.js"></script>
+  <script src="./config.js?v=20261216"></script>
+  <script src="./audio.js?v=20261216"></script>
+  <script src="./sketch.js?v=20261216"></script>
 </body>
 </html>
