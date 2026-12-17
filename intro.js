@@ -55,6 +55,7 @@ let pixLayer = null;
 const PIX_DIGITS = {
   0: ["111", "101", "101", "101", "111"], 1: ["010", "110", "010", "010", "111"],
   2: ["111", "001", "111", "100", "111"], 8: ["111", "101", "111", "101", "111"],
+  9: ["111", "101", "111", "001", "111"],
   ":": ["0", "1", "0", "1", "0"],
 };
 function pixText(g, str, x, y, s, col) {
@@ -129,7 +130,7 @@ function drawAlarmScene(t) {
   g.fill(C.screen); g.rect(px + 4, py + 7, 38, 58);
   g.fill(C.ink); g.rect(px + 19, py + 3, 8, 1);
   const blink = ring && Math.floor(t * 4) % 2;
-  pixText(g, "08:08", px + 6, py + 12, 2, blink ? C.red : C.ink);
+  pixText(g, "08:09", px + 6, py + 12, 2, blink ? C.red : C.ink);
   pixText(g, "08:10", px + 10, py + 32, 1, C.ink);
   g.fill(C.red); g.rect(px + 30, py + 33, 3, 3);
   g.fill(ring ? C.orange : C.plank); g.rect(px + 9, py + 50, 28, 9);

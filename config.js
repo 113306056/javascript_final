@@ -43,7 +43,7 @@ const SCROLL_SPEED_START = 2;
 const SCROLL_SPEED_MAX = 4;
 const TUTORIAL_LENGTH = 900;
 const STAGE_BANNER_TIME = 1.5; // 秒
-const TIME_LIMIT = 120; // 秒；時鐘從 02:00 倒數到 00:00
+const TIME_LIMIT = 60; // 秒；時鐘從 01:00 倒數到 00:00（不撞任何東西約 52 秒走完）
 const SPAWN_JITTER = 0.3; // 生成間隔 ±30%
 
 // lane：場景圖中道路的左右邊界（x）。interval：生成間隔（距離 px），null = 不生成。
@@ -51,7 +51,7 @@ const SPAWN_JITTER = 0.3; // 生成間隔 ±30%
 const STAGES = [
   {
     bg: "bg/bg_siwei.png", name: "四維道", sub: "施工中，請改道。",
-    lane: [500, 745], interval: { fence: 900, bubble: null, ped: 600 }, blockRatio: 0.5,
+    lane: [440, 760], interval: { fence: 900, bubble: null, ped: 600 }, blockRatio: 0.5,
   },
   {
     bg: "bg/bg_library.png", name: "中正圖書館前的樓梯", sub: "叩叩叩叩叩。",
@@ -64,8 +64,11 @@ const STAGES = [
 ];
 
 // ---------- 結局 ----------
-const COLLAPSE_PAUSE = 2; // 秒
-const LINE_REVEAL_TIME = 0.9; // 結局文字逐行出現的間隔（秒）
+const ENDING_DURATION = 8; // 結局動畫長度（秒），播完才顯示「繼續」；途中按空白鍵或點一下可直接跳到最後
+const COLLAPSE_PAUSE = 5; // 「壓垮」第一張畫面（有動畫）的長度，之後換成靜止的第二張（秒）
+// 結局文字每一行在第幾秒出現（抵達三種結局共用 arrive）
+const ENDING_LINE_TIMES = { arrive: [2.0, 3.4, 4.8], late: [2.4, 4.4, 5.8], collapsed: [0.3, COLLAPSE_PAUSE] };
+const ENDING_STAMP_AT = 6.6; // 結局名稱的緞帶在第幾秒落下
 
 const ENDINGS = {
   calm: {
@@ -92,6 +95,7 @@ const ENDINGS = {
 
 // ---------- 素材（檔名對照 assets/mapping.csv，一律原尺寸顯示） ----------
 const ASSET_ROOT = "./public/assets/";
+const ASSET_VERSION = "20261217-pixelbg8b"; // 換了圖片素材就改這個字串，瀏覽器才會重新下載
 const numbered = (prefix, ids) => ids.map((id) => `ped/${prefix}_${id}.png`);
 
 const PED_FILES = {
@@ -123,7 +127,13 @@ const UI_FILES = {
 
 // ---------- 倒數壓迫感 ----------
 const HURRY_TIME = 10; // 剩幾秒時時鐘變紅、閃爍並發出滴答聲
-const STAGE_TIME_BONUS = 5; // 進入下一段時加回的秒數
+const STAGE_TIME_BONUS = 2; // 進入下一段時加回的秒數
+
+// ---------- 腳步變重：讓碰撞與繞路真的會拖到時間 ----------
+const STRAW_WEIGHT = 0.07; // 每背一根稻草，前進速度少 7%（4 根時剩 72%）
+const HIT_SLOW = 0.6; // 撞到之後（停頓結束後）還會腳步變慢一陣子，速度剩這個倍率
+const HIT_SLOW_TIME = 1.5; // 撞到後腳步變慢多久（秒）
+const NOISE_SLOW = 0.55; // 走在噪音泡泡裡（沒戴耳機）的速度倍率
 
 // ---------- 回饋與畫面細節 ----------
 const HIT_FX_TIME = 0.7; // 撞到時頭上「！」顯示多久（秒）
@@ -162,8 +172,9 @@ const RATINGS = {
 
 // ---------- 結局動畫 ----------
 const ENDING_SCALE = 2; // 結局畫面裡的人物放大倍率（像素圖整數倍放大）
-const ENDING_WALK_TIME = 1.2; // 抵達結局：角色走到朋友面前的時間（秒），之後才開始出現對話
-const LATE_WALK_TIME = 1.6; // 遲到結局：衝進教室走到座位的時間（秒）
+const ENDING_WALK_TIME = 2; // 抵達結局：角色走到朋友面前的時間（秒），之後才開始出現對話
+const LATE_DOOR_AT = 2; // 遲到結局：走廊跑到教室門口、推門的時間（秒），之後切到教室裡
+const LATE_WALK_TIME = 2; // 遲到結局：進教室後走到座位的時間（秒）
 const ENDING_FRIEND_FILE = "ped/npc_stop_03.png"; // 跟你說早安的朋友
 // 人物頭上的對話泡泡：[朋友, 你, 你的內心話]
 const ENDING_BUBBLES = {
@@ -223,9 +234,9 @@ const PX_PER_METER = 40; // 換算「左右閃避幾公尺」：角色約 64 px 
 
 // ---------- 封面說明卡 ----------
 const HOW_TO_PLAY = [
-  ["目標", "2 分鐘內穿過三段施工路，準時進教室"],
+  ["目標", "1 分鐘內穿過三段施工路，準時進教室"],
   ["操作", "左右鍵移動，長按上鍵 2 秒衝刺"],
-  ["稻草", "撞到圍籬、人潮、噪音 +1，5 根就被壓垮"],
+  ["稻草", "撞到圍籬、人潮、噪音 +1，越多走越慢"],
   ["噪音", "走進泡泡會耳鳴：畫面晃、聲音變悶"],
   ["耳機", "撿到後 6 秒內不怕噪音"],
   ["彩蛋", "準時抵達的話，下課還有一關……"],
@@ -238,7 +249,7 @@ const INTRO_END = 5.6; // 開場總長（秒），之後進入第一段
 const INTRO_LINES = [
   [0.3, "鈴鈴鈴——鬧鐘響個不停。"],
   [1.3, "（八點十分的課……現在幾點？！）"],
-  [3.0, "抓起書包衝出宿舍，只剩 2 分鐘！"],
+  [3.0, "抓起書包衝出宿舍，只剩 1 分鐘！"],
 ];
 
 // ---------- 衝刺：長按 ↑（或 W）2 秒 ----------

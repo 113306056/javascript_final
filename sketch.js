@@ -49,7 +49,7 @@ function loadAsset(path) {
     console.warn("圖片載入失敗：", path);
   };
   if (location.protocol === "file:") return loadImageFromFile(path, fail);
-  return loadImage(ASSET_ROOT + path, undefined, fail);
+  return loadImage(`${ASSET_ROOT}${path}?v=${ASSET_VERSION}`, undefined, fail); // 換圖後改 ASSET_VERSION，避免瀏覽器用舊圖
 }
 
 // 直接點開 index.html（file://）時，瀏覽器會擋下 loadImage 使用的 fetch，
@@ -107,6 +107,24 @@ function setup() {
   createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
   noSmooth(); // 保持像素圖邊緣銳利
   vignette = createVignette();
+  previewEnding(); // 網址加 ?ending=late 可直接預覽結局
+}
+
+// 預覽結局（開發用）：index.html?ending=calm|curt|annoyed|late|collapsed，可加 &straws=0~5
+// 例：http://localhost:8000/?ending=late&straws=3
+function previewEnding() {
+  const params = new URLSearchParams(location.search);
+  const key = params.get("ending");
+  if (!key || !ENDINGS[key]) return;
+  resetGame();
+  const n = parseInt(params.get("straws"), 10);
+  straws = Number.isNaN(n) ? { calm: 0, curt: 2, annoyed: 4, late: 2, collapsed: MAX_STRAWS }[key] : constrain(n, 0, MAX_STRAWS);
+  progress = key === "late" || key === "collapsed" ? STAGE_LENGTH * 1.5 : ROUTE_LENGTH;
+  const saved = localStorage.getItem(RECORD_KEY); // 預覽不算成績：還原原本的最佳紀錄
+  finish(key);
+  if (saved === null) localStorage.removeItem(RECORD_KEY);
+  else localStorage.setItem(RECORD_KEY, saved);
+  record = { best: loadRecord(), newTime: false, newStraws: false };
 }
 
 // 四周暗角：只畫一次，之後每個影格直接貼上
@@ -146,7 +164,8 @@ function resetGame() {
   headphoneTimer = tinnitus = 0;
   Sound.setMuffled(0);
   resetPressure(); // stress.js
-  dashCharge = dashTimer = 0;
+  dashCharge = dashTimer = slowTimer = 0;
+  wasInNoise = false;
   pendingPair = nextPedKind = null;
   ending = null;
   eggResult = null;
@@ -366,6 +385,18 @@ function updateSpawns() {
 }
 
 // ======================= 衝刺 =======================
+let slowTimer = 0; // 撞到後腳步變慢還剩幾秒
+let wasInNoise = false; // 上一格是否在噪音泡泡裡
+
+// 前進速度倍率：衝刺加快；背的稻草、剛撞到、噪音裡都會變慢
+function paceMult() {
+  let m = dashTimer > 0 ? DASH_MULT : 1;
+  m *= Math.max(0.5, 1 - STRAW_WEIGHT * straws);
+  if (slowTimer > 0) m *= HIT_SLOW;
+  if (wasInNoise && headphoneTimer <= 0) m *= NOISE_SLOW;
+  return m;
+}
+
 let dashCharge = 0; // 已經按住 ↑ 幾秒
 let dashTimer = 0; // 衝刺還剩幾秒
 
@@ -448,6 +479,7 @@ function touch(o) {
   straws += 1;
   stats[o.type] += 1;
   stallTimer = HIT_STALL;
+  slowTimer = HIT_STALL + HIT_SLOW_TIME;
   invincibleTimer = INVINCIBLE_TIME;
   hitFxTimer = HIT_FX_TIME;
   strawShakeTimer = STRAW_SHAKE_TIME;
@@ -472,7 +504,7 @@ function movePlayer(f) {
 
 // 捲動一個影格，遇到圍籬會停在它前面
 function scrollWorld(f) {
-  let dy = scrollSpeed() * f * (dashTimer > 0 ? DASH_MULT : 1); // 衝刺時跑得比較快
+  let dy = scrollSpeed() * f * paceMult(); // 衝刺加快；稻草、撞到、噪音會變慢
   const box = playerBox();
   for (const o of obstacles) {
     if (o.type !== "fence" || o.bottom > box.top || inGap(o, box)) continue;
@@ -507,6 +539,7 @@ function updateGame(dt) {
   strawShakeTimer = Math.max(0, strawShakeTimer - dt);
   fadeTimer = Math.max(0, fadeTimer - dt);
   bonusTimer = Math.max(0, bonusTimer - dt);
+  slowTimer = Math.max(0, slowTimer - dt);
   headphoneTimer = Math.max(0, headphoneTimer - dt);
   updateDash(dt, stalled);
 
@@ -522,7 +555,7 @@ function updateGame(dt) {
     movePlayer(f);
     clampPlayer();
     const dy = scrollWorld(f);
-    blocked = dy < scrollSpeed() * f * 0.5; // 被圍籬擋住
+    blocked = dy < scrollSpeed() * f * paceMult() * 0.5; // 被圍籬擋住
     sidestep = Math.abs(player.x - x0);
     if (dy > 0.01 || Math.abs(player.x - x0) > 0.01) walkTime += dt; // 被圍籬擋住又沒左右移動時，原地站著
     const steps = Math.floor(walkTime / STEP_TIME);
@@ -549,6 +582,7 @@ function updateGame(dt) {
     if (o.type === "ped") player.x += (player.x < o.x ? -1 : 1) * PED_PUSH_SPEED * f;
   }
   clampPlayer();
+  wasInNoise = inNoise;
   updateTinnitus(dt, inNoise);
   updatePressure(dt, { stopped: stalled || blocked, blocked, sidestep, inNoise });
   obstacles = obstacles.filter((o) => o.y < CANVAS_HEIGHT + 20);
@@ -856,8 +890,7 @@ function drawMenu() {
 
 // ---------- 結局 ----------
 function endingReady() {
-  if (ending === "collapsed") return endingTimer >= COLLAPSE_PAUSE;
-  return endingTimer >= endingIntro() + LINE_REVEAL_TIME * (ENDINGS[ending].lines.length - 1);
+  return endingTimer >= ENDING_DURATION;
 }
 
 const ARRIVED = ["calm", "curt", "annoyed"];
@@ -876,7 +909,7 @@ function drawEnding() {
   const y = 488;
   image(imgs.ui.dialog, x, y);
   if (ending === "collapsed") {
-    label(lines[endingReady() ? 1 : 0], x + 190, y + 98, 20, INK);
+    label(lines[endingLinesShown() >= 2 ? 1 : 0], x + 190, y + 98, 20, INK);
   } else {
     const shown = endingLinesShown();
     for (let i = 0; i < shown; i++) label(lines[i], x + 190, y + 66 + i * 32, 19, INK);
@@ -930,7 +963,7 @@ function keyPressed() {
     if (menuOpen) return false;
     if (scene === "TITLE") startIntro(); // intro.js：開場動畫
     else if (scene === "INTRO" || scene === "SUMMARY") resetGame();
-    else if (scene === "ENDING" && endingReady()) leaveEnding();
+    else if (scene === "ENDING") endingPressed(); // endings.js：播完才繼續，途中按則跳到最後
     else if (scene === "EGG") eggPressed(0, 0, false);
     return false;
   }
@@ -951,7 +984,7 @@ function pointerPressed(x, y, isTouch = false) {
   }
   if (scene === "TITLE") startIntro();
   else if (scene === "INTRO" || scene === "SUMMARY") resetGame();
-  else if (scene === "ENDING" && endingReady()) leaveEnding();
+  else if (scene === "ENDING") endingPressed(); // endings.js：播完才繼續，途中按則跳到最後
   else if (scene === "EGG") eggPressed(x, y, isTouch);
 }
 
