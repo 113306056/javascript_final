@@ -1,4 +1,4 @@
-// 政大移動迷宮。參數、文字與素材清單都在 config.js。
+// 政在施工中。參數、文字與素材清單都在 config.js。
 
 const INK = "#3c281e";
 const NAVY = "#22304f";
@@ -634,7 +634,7 @@ function inRect(r, x = mouseX, y = mouseY) {
 function drawTitle() {
   image(imgs.title, 0, 0);
   image(imgs.ui.titleBanner, 470, 24);
-  label("政大移動迷宮", 640, 112, 32, INK, { bold: true });
+  label("政在施工中", 640, 112, 32, INK, { bold: true });
   drawInfoButton(); // stress.js：右上角「i」，點了才打開遊戲說明
   const style = { bold: true, outline: NAVY };
   label("今天也要準時到教室", 640, 586, 26, CREAM, { ...style, body: true });
@@ -656,7 +656,7 @@ function drawWorld() {
   }
   const index = stageIndex(progress);
   const bg = imgs.bg[index];
-  image(bg, 0, Math.round(CANVAS_HEIGHT - bg.height + progress - index * STAGE_LENGTH));
+  drawBg(bg, CANVAS_HEIGHT - bgHeight(bg) + progress - index * STAGE_LENGTH);
 
   // 依腳底位置由遠到近繪製
   const feet = PLAYER_Y + player.img.height / 2;
@@ -991,3 +991,7 @@ function draw() {
     drawMenu();
   }
 }
+
+// 背景圖一律縮放到畫布寬度，避免不同尺寸的素材（例如較小的 bg_siwei.png）只畫到一部分
+function bgHeight(bg) { return bg.height * CANVAS_WIDTH / bg.width; }
+function drawBg(bg, y) { image(bg, 0, Math.round(y), CANVAS_WIDTH, bgHeight(bg)); }

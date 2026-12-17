@@ -156,7 +156,7 @@ function drawAlarmScene(t) {
 // ---------- 第二幕：衝出宿舍，往四維道跑 ----------
 function drawRunScene(t) {
   const bg = imgs.bg[0];
-  image(bg, 0, Math.round(CANVAS_HEIGHT - bg.height + t * 90)); // 第一段的起點，畫面往前推表示在跑
+  drawBg(bg, CANVAS_HEIGHT - bgHeight(bg) + t * 90); // 第一段的起點，畫面往前推表示在跑
   image(vignette, 0, 0);
   const me = imgs.player;
   const run = INTRO_END - INTRO_RUN_AT;

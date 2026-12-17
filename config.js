@@ -51,7 +51,7 @@ const SPAWN_JITTER = 0.3; // 生成間隔 ±30%
 const STAGES = [
   {
     bg: "bg/bg_siwei.png", name: "四維道", sub: "施工中，請改道。",
-    lane: [440, 760], interval: { fence: 900, bubble: null, ped: 600 }, blockRatio: 0.5,
+    lane: [500, 745], interval: { fence: 900, bubble: null, ped: 600 }, blockRatio: 0.5,
   },
   {
     bg: "bg/bg_library.png", name: "中正圖書館前的樓梯", sub: "叩叩叩叩叩。",

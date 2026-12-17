@@ -48,7 +48,7 @@ function drawEndingScene() {
 function drawGreetingScene() {
   const t = endingTimer;
   const bg = imgs.bg[STAGES.length - 1];
-  image(bg, 0, CANVAS_HEIGHT - bg.height + STAGE_LENGTH); // 路線終點的畫面
+  drawBg(bg, CANVAS_HEIGHT - bgHeight(bg) + STAGE_LENGTH); // 路線終點的畫面
   image(vignette, 0, 0);
 
   const feet = 468;
@@ -179,7 +179,7 @@ function drawLateScene() {
 function drawCollapseScene() {
   const index = stageIndex(progress);
   const bg = imgs.bg[index];
-  image(bg, 0, Math.round(CANVAS_HEIGHT - bg.height + progress - index * STAGE_LENGTH));
+  drawBg(bg, CANVAS_HEIGHT - bgHeight(bg) + progress - index * STAGE_LENGTH);
   const me = imgs.player;
   const feet = 470;
 
