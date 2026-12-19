@@ -1,0 +1,13 @@
+{
+  "fps": 30, "bpm": 112, "duration": 30, "beats": 56,
+  "note": "畫面（film.js）與聲音（music.py）共用的節拍表。單位：拍。112 BPM × 56 拍 = 30.000 秒。",
+  "scenes": { "alarm": 0, "run": 3, "title": 4, "stage1": 8, "stage2": 16, "stage3": 24, "endings": 32, "late": 36, "collapse": 39, "egg": 45, "summary": 49, "end": 52 },
+  "walls": [8, 16, 24, 32, 45, 52],
+  "hits": {
+    "surprise": 2, "titleSlam": 4, "tagline": 5.5,
+    "fence": 12, "noiseIn": 18, "phones": 20, "dashCharge": 24.267, "dash": 28,
+    "panels": [32.2, 33.2, 34.2], "replies": [33, 34, 35], "door": 36,
+    "bump": 40, "heartbeats": [41.5, 42, 43.5, 44], "line": 42,
+    "shout": 46.5, "eggOut": 48, "stamp": 50, "endSlam": 52.25, "endLine": 53, "endButton": 54
+  }
+}
