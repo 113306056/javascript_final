@@ -33,8 +33,8 @@ const BUBBLE_PULSE_PERIOD = 1.5; // 秒
 const NOISE_DURATION = 1.5; // 秒
 const SHAKE_AMPLITUDE = 4;
 const INPUT_JITTER = 2;
-const PED_ATTRACT_FORCE = 0.05;
-const PED_MAX_SPEED = 1.2;
+const PED_ATTRACT_FORCE = 0.02; // 試玩驗收（12/19）：0.05 追得太緊，模擬中是最大扣稻草來源
+const PED_MAX_SPEED = 0.6; // 試玩驗收（12/19）：原 1.2
 const PED_PUSH_SPEED = 8; // 行人把角色推開的速度
 
 // ---------- 路線與倒數 ----------
@@ -43,7 +43,7 @@ const SCROLL_SPEED_START = 2;
 const SCROLL_SPEED_MAX = 4;
 const TUTORIAL_LENGTH = 900;
 const STAGE_BANNER_TIME = 1.5; // 秒
-const TIME_LIMIT = 60; // 秒；時鐘從 01:00 倒數到 00:00（不撞任何東西約 52 秒走完）
+const TIME_LIMIT = 70; // 秒；時鐘從 01:10 倒數到 00:00（不撞任何東西約 52 秒走完）。原 60，撞 4 次幾乎必遲到
 const SPAWN_JITTER = 0.3; // 生成間隔 ±30%
 
 // lane：場景圖中道路的左右邊界（x）。interval：生成間隔（距離 px），null = 不生成。
@@ -127,7 +127,7 @@ const UI_FILES = {
 
 // ---------- 倒數壓迫感 ----------
 const HURRY_TIME = 10; // 剩幾秒時時鐘變紅、閃爍並發出滴答聲
-const STAGE_TIME_BONUS = 2; // 進入下一段時加回的秒數
+const STAGE_TIME_BONUS = 0; // 進入下一段時加回的秒數；0 = 不加回，時鐘就是真實秒數（原 2）
 
 // ---------- 腳步變重：讓碰撞與繞路真的會拖到時間 ----------
 const STRAW_WEIGHT = 0.07; // 每背一根稻草，前進速度少 7%（4 根時剩 72%）
@@ -234,7 +234,7 @@ const PX_PER_METER = 40; // 換算「左右閃避幾公尺」：角色約 64 px 
 
 // ---------- 封面說明卡 ----------
 const HOW_TO_PLAY = [
-  ["目標", "1 分鐘內穿過三段施工路，準時進教室"],
+  ["目標", "70 秒內穿過三段施工路，準時進教室"],
   ["操作", "左右鍵移動，長按上鍵 2 秒衝刺"],
   ["稻草", "撞到圍籬、人潮、噪音 +1，越多走越慢"],
   ["噪音", "走進泡泡會耳鳴：畫面晃、聲音變悶"],
@@ -249,7 +249,7 @@ const INTRO_END = 5.6; // 開場總長（秒），之後進入第一段
 const INTRO_LINES = [
   [0.3, "鈴鈴鈴——鬧鐘響個不停。"],
   [1.3, "（八點十分的課……現在幾點？！）"],
-  [3.0, "抓起書包衝出宿舍，只剩 1 分鐘！"],
+  [3.0, "抓起書包衝出宿舍，只剩 70 秒！"],
 ];
 
 // ---------- 衝刺：長按 ↑（或 W）2 秒 ----------

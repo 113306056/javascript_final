@@ -521,8 +521,10 @@ function scrollWorld(f) {
     bannerTimer = STAGE_BANNER_TIME;
     fadeTimer = STAGE_FADE_TIME;
     elapsed = Math.max(0, elapsed - STAGE_TIME_BONUS);
-    bonusTimer = STAGE_BANNER_TIME;
-    Sound.bonus();
+    if (STAGE_TIME_BONUS > 0) {
+      bonusTimer = STAGE_BANNER_TIME;
+      Sound.bonus();
+    }
   }
   return dy;
 }
@@ -923,7 +925,8 @@ function drawEnding() {
 // ---------- 結算 ----------
 function drawSummary() {
   image(imgs.result, 0, 0);
-  drawPressureRows(); // stress.js：微壓力儀表板
+  drawPressureRows(); // stress.js：微壓力儀表板（含圍籬、噪音、人潮圖示）
+  drawSummaryStraws(); // stress.js：稻草列
   label(straws === 0 ? "今天一根稻草都沒有。" : `今天你累積了 ${straws} 根稻草。`, 641, 379, 20, CREAM, { body: true, bold: true });
   label(ENDINGS[ending].summary, 640, 463, 24, INK, { body: true });
   label(RATINGS[ending], 640, 82, 28, CREAM, { bold: true, outline: NAVY });

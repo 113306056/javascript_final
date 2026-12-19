@@ -66,11 +66,58 @@ function drawPressureRows() {
   ];
   rows.forEach(([name, detail, count], i) => {
     const y = 183 + i * 56.5;
-    label(name, 330, y, 20, "#a87a1e", { body: true, bold: true }); // 深土黃色
+    SUMMARY_ICONS[i](SUMMARY_ICON_X, y);
+    label(name, 352, y, 20, "#a87a1e", { body: true, bold: true }); // 深土黃色
     label(detail, 560, y, 20, INK, { body: true });
     label(`${count} 次`, 943, y, 22, INK, { body: true, bold: true });
   });
   if (p.phones > 0) label(`撿到 ${p.phones} 副耳機`, 640, 498, 16, "#2f8f4e", { body: true, bold: true });
+}
+
+// ---------- 結算圖示：每列左邊的小圖，和遊戲裡的障礙物同一套圖 ----------
+const SUMMARY_ICON_X = 274; // 圖示中心的 x
+const SUMMARY_ICON_H = 34; // 圖示高度上限（px）
+
+// 圖片置中縮放到 SUMMARY_ICON_H 以內；crop 是 [上方透明高度, 可見高度]，只畫看得到的部分
+function drawIcon(img, cx, cy, crop = [0, img.height]) {
+  const [top, h] = crop;
+  const s = Math.min(1, SUMMARY_ICON_H / h);
+  const w = img.width * s;
+  image(img, Math.round(cx - w / 2), Math.round(cy - (h * s) / 2), Math.round(w), Math.round(h * s), 0, top, img.width, h);
+}
+
+const SUMMARY_ICONS = [
+  // 圍籬：施工圍籬的中段片
+  (x, y) => drawIcon(imgs.fence.b.mid, x, y, [FENCE_SETS.b.top.mid, FENCE_SETS.b.h]),
+  // 噪音：跟遊戲裡的氣泡一樣的同心圓
+  (x, y) => {
+    push();
+    noStroke();
+    fill(70, 150, 255, 40);
+    circle(x, y, 30);
+    noFill();
+    stroke(CREAM);
+    strokeWeight(5);
+    circle(x, y, 30);
+    stroke(30, 95, 215);
+    strokeWeight(2.5);
+    for (const d of [32, 20, 9]) circle(x, y, d);
+    pop();
+  },
+  // 人潮：一群停下來聊天的人
+  (x, y) => drawIcon(imgs.ped.stop[0], x, y),
+];
+
+// 稻草列：站在結算圖下方的橫線上，背了幾根就亮幾根（跟左上角稻草欄同一個畫法）
+const SUMMARY_STRAW_Y = 555; // 稻草底部的 y（結算圖的橫線）
+const SUMMARY_STRAW_GAP = 40;
+const SUMMARY_STRAW_SCALE = 2; // 要整數倍，像素才不會糊（跟左上角稻草欄一樣）
+function drawSummaryStraws() {
+  for (let i = 0; i < MAX_STRAWS; i++) {
+    const full = i < straws;
+    const x = 640 + (i - (MAX_STRAWS - 1) / 2) * SUMMARY_STRAW_GAP;
+    drawStraw(x, SUMMARY_STRAW_Y, SUMMARY_STRAW_SCALE, full ? (i % 2 ? 0.08 : -0.08) : 0, full ? "full" : "empty");
+  }
 }
 
 // ---------- 封面說明卡（右上角「i」按鈕打開） ----------
