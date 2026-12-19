@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>政在施工中：Demo 介紹影片</title>
+  <!-- 直接載入遊戲本身的程式與素材，影片畫面就是遊戲畫面 -->
+  <base href="../" />
+  <style>body{margin:0;background:#1f2a3d}canvas{display:none}#out{display:block;width:100vw}</style>
+  <script src="./lib/p5.min.js"></script>
+</head>
+<body>
+  <canvas id="out" width="1920" height="1080"></canvas>
+  <script src="./config.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./straw.js"></script>
+  <script src="./stress.js"></script>
+  <script src="./bonus.js"></script>
+  <script src="./endings.js"></script>
+  <script src="./intro.js"></script>
+  <script src="./sketch.js"></script>
+  <script src="./noise.js"></script>
+  <!-- film.js 會關掉隨機生成與結局緞帶，先把遊戲原本的版本記下來 -->
+  <script>const GAME = { drawEndingStamp };</script>
+  <script src="./ad/film.js"></script>
+  <script src="./demo/demo.js"></script>
+</body>
+</html>
